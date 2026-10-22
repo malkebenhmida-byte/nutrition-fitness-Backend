@@ -23,6 +23,31 @@ public class ClientController {
         this.clientService = clientService;
     }
 
+    // US3/US4/US5 : récupérer les informations du profil connecté.
+    @GetMapping("/profil")
+    public ResponseEntity<?> consulterProfil(HttpSession session) {
+        Integer clientId = (Integer) session.getAttribute("clientId");
+        if (clientId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Veuillez vous connecter."));
+        }
+        Client client = clientService.getClientById(clientId).orElse(null);
+        if (client == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Profil introuvable."));
+        }
+        Map<String, Object> profil = new java.util.HashMap<>();
+        profil.put("nom", client.getNom());
+        profil.put("prenom", client.getPrenom());
+        profil.put("email", client.getEmail());
+        profil.put("age", client.getAge());
+        profil.put("poids", client.getPoids());
+        profil.put("taille", client.getTaille());
+        profil.put("sexe", client.getSexe() == null ? null : client.getSexe().name());
+        profil.put("objectif", client.getObjectif() == null ? null : client.getObjectif().name());
+        return ResponseEntity.ok(profil);
+    }
+
     // MODIFIER LE PROFIL DU CLIENT CONNECTÉ
     @PutMapping("/profil")
     public ResponseEntity<?> modifierProfil(
@@ -99,7 +124,7 @@ public class ClientController {
 
         try {
             client.setObjectif(Client.Objectif.valueOf(
-                    request.getObjectif().trim().toUpperCase()));
+                    request.getObjectif().trim().toLowerCase(java.util.Locale.ROOT)));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(
                     Map.of("message", "Objectif invalide."));

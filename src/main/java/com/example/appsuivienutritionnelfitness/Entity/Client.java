@@ -78,6 +78,7 @@ public class Client {
         perdre_poids,
         gagne_poids,
         maintenir_masse,
+        ameliorer_condition,
     }
     public Client() {
     }
