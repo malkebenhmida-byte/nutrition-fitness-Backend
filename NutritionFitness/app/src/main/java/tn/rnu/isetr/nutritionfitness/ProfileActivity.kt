@@ -94,10 +94,7 @@ class ProfileActivity : AppCompatActivity() {
                 val response = RetrofitClient.api.logout()
                 if (response.isSuccessful) { startActivity(Intent(this@ProfileActivity, MainActivity::class.java)); finish() }
                 else {
-                    val message = errorMessage(response.code(), response.errorBody()?.string())
-                    status.text = if (message.contains("Objectif invalide", ignoreCase = true)) {
-                        "Enregistrement impossible : incompatibilité des objectifs dans le backend. Prévenez la responsable Spring Boot."
-                    } else message
+                    status.text = errorMessage(response.code(), response.errorBody()?.string())
                 }
             } catch (e: Exception) { status.text = "Connection error: ${e.message ?: "Could not reach server"}." }
         }

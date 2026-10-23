@@ -6,7 +6,6 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
-import retrofit2.http.Query
 
 data class RegisterRequest(
     val nom: String,
@@ -52,9 +51,6 @@ interface ApiService {
 
     @POST("api/auth/forgot-password")
     suspend fun forgotPassword(@Body request: ForgotPasswordRequest): Response<JsonObject>
-
-    @GET("api/auth/reset-password")
-    suspend fun checkResetToken(@Query("token") token: String): Response<JsonObject>
 
     @POST("api/auth/reset-password")
     suspend fun resetPassword(@Body request: ResetPasswordRequest): Response<JsonObject>
