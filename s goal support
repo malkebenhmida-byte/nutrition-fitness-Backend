@@ -1,0 +1,59 @@
+warning: in the working copy of 'src/main/java/com/example/appsuivienutritionnelfitness/Controller/ClientController.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/main/java/com/example/appsuivienutritionnelfitness/Entity/Client.java', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/src/main/java/com/example/appsuivienutritionnelfitness/Controller/ClientController.java b/src/main/java/com/example/appsuivienutritionnelfitness/Controller/ClientController.java[m
+[1mindex f695e7f..23eda91 100644[m
+[1m--- a/src/main/java/com/example/appsuivienutritionnelfitness/Controller/ClientController.java[m
+[1m+++ b/src/main/java/com/example/appsuivienutritionnelfitness/Controller/ClientController.java[m
+[36m@@ -23,6 +23,31 @@[m [mpublic class ClientController {[m
+         this.clientService = clientService;[m
+     }[m
+ [m
+[32m+[m[32m    // US3/US4/US5 : récupérer les informations du profil connecté.[m
+[32m+[m[32m    @GetMapping("/profil")[m
+[32m+[m[32m    public ResponseEntity<?> consulterProfil(HttpSession session) {[m
+[32m+[m[32m        Integer clientId = (Integer) session.getAttribute("clientId");[m
+[32m+[m[32m        if (clientId == null) {[m
+[32m+[m[32m            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)[m
+[32m+[m[32m                    .body(Map.of("message", "Veuillez vous connecter."));[m
+[32m+[m[32m        }[m
+[32m+[m[32m        Client client = clientService.getClientById(clientId).orElse(null);[m
+[32m+[m[32m        if (client == null) {[m
+[32m+[m[32m            return ResponseEntity.status(HttpStatus.NOT_FOUND)[m
+[32m+[m[32m                    .body(Map.of("message", "Profil introuvable."));[m
+[32m+[m[32m        }[m
+[32m+[m[32m        Map<String, Object> profil = new java.util.HashMap<>();[m
+[32m+[m[32m        profil.put("nom", client.getNom());[m
+[32m+[m[32m        profil.put("prenom", client.getPrenom());[m
+[32m+[m[32m        profil.put("email", client.getEmail());[m
+[32m+[m[32m        profil.put("age", client.getAge());[m
+[32m+[m[32m        profil.put("poids", client.getPoids());[m
+[32m+[m[32m        profil.put("taille", client.getTaille());[m
+[32m+[m[32m        profil.put("sexe", client.getSexe() == null ? null : client.getSexe().name());[m
+[32m+[m[32m        profil.put("objectif", client.getObjectif() == null ? null : client.getObjectif().name());[m
+[32m+[m[32m        return ResponseEntity.ok(profil);[m
+[32m+[m[32m    }[m
+[32m+[m
+     // MODIFIER LE PROFIL DU CLIENT CONNECTÉ[m
+     @PutMapping("/profil")[m
+     public ResponseEntity<?> modifierProfil([m
+[36m@@ -99,7 +124,7 @@[m [mpublic class ClientController {[m
+ [m
+         try {[m
+             client.setObjectif(Client.Objectif.valueOf([m
+[31m-                    request.getObjectif().trim().toUpperCase()));[m
+[32m+[m[32m                    request.getObjectif().trim().toLowerCase(java.util.Locale.ROOT)));[m
+         } catch (IllegalArgumentException e) {[m
+             return ResponseEntity.badRequest().body([m
+                     Map.of("message", "Objectif invalide."));[m
+[1mdiff --git a/src/main/java/com/example/appsuivienutritionnelfitness/Entity/Client.java b/src/main/java/com/example/appsuivienutritionnelfitness/Entity/Client.java[m
+[1mindex 8b19a60..d2bdadc 100644[m
+[1m--- a/src/main/java/com/example/appsuivienutritionnelfitness/Entity/Client.java[m
+[1m+++ b/src/main/java/com/example/appsuivienutritionnelfitness/Entity/Client.java[m
+[36m@@ -78,6 +78,7 @@[m [mpublic class Client {[m
+         perdre_poids,[m
+         gagne_poids,[m
+         maintenir_masse,[m
+[32m+[m[32m        ameliorer_condition,[m
+     }[m
+     public Client() {[m
+     }[m
