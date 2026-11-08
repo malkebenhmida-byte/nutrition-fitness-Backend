@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### React frontend ###
+nutrition-fitness-web/node_modules/
+nutrition-fitness-web/dist/

@@ -67,6 +67,26 @@ public class EmailService {
     }
 
     /**
+     * Envoie l'email de réinitialisation du mot de passe pour un professionnel.
+     * Le lien pointe vers le frontend React.
+     */
+    public void envoyerEmailResetPasswordPro(String email, String token) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromAddress);
+        message.setTo(email);
+        message.setSubject("Réinitialisation de votre mot de passe NutriFit");
+        message.setText(
+                "Bonjour,\n\n"
+                        + "Vous avez demandé la réinitialisation de votre mot de passe "
+                        + "sur l'espace professionnel NutriFit.\n\n"
+                        + "Cliquez sur le lien ci-dessous pour définir un nouveau mot de passe :\n\n"
+                        + "http://localhost:5173/reset-password?token=" + token + "\n\n"
+                        + "Ce lien expire dans 15 minutes.\n\n"
+                        + "Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.");
+        mailSender.send(message);
+    }
+
+    /**
      * Envoie l'email de confirmation du changement d'adresse email.
      */
     public void envoyerEmailChangementEmail(String nouvelEmail,
