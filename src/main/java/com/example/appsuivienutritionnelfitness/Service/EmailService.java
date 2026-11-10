@@ -106,4 +106,29 @@ public class EmailService {
                         + "ignorez cet email.");
         mailSender.send(message);
     }
+
+    /**
+     * Notifie un client qu'une séance sportive de son programme a été
+     * créée ou modifiée par son professionnel.
+     *
+     * @param emailClient  l'adresse email du client
+     * @param prenomClient le prénom du client (pour personnaliser le message)
+     * @param nomSeance    le nom de la séance concernée
+     * @param action       "créée" ou "modifiée"
+     */
+    public void envoyerEmailModificationSeance(String emailClient,
+            String prenomClient, String nomSeance, String action) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromAddress);
+        message.setTo(emailClient);
+        message.setSubject("Votre programme sportif a été mis à jour");
+        message.setText(
+                "Bonjour" + (prenomClient != null ? " " + prenomClient : "") + ",\n\n"
+                        + "Votre professionnel a " + action
+                        + " la séance sportive « " + nomSeance + " ».\n\n"
+                        + "Consultez votre application pour voir la version à jour "
+                        + "de votre programme.\n\n"
+                        + "— L'équipe NutriFit");
+        mailSender.send(message);
+    }
 }
