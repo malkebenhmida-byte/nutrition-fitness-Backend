@@ -3,7 +3,9 @@ package com.example.appsuivienutritionnelfitness.Controller;
 import com.example.appsuivienutritionnelfitness.dto.*;
 import com.example.appsuivienutritionnelfitness.Entity.Client;
 import com.example.appsuivienutritionnelfitness.Repository.ClientRepository;
+import com.example.appsuivienutritionnelfitness.Service.ClientService;
 import com.example.appsuivienutritionnelfitness.Service.EmailService;
+import com.example.appsuivienutritionnelfitness.Service.HistoriqueService;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,7 +23,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -34,16 +38,22 @@ public class AuthController {
         private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
         private final ClientRepository clientRepository;
+        private final ClientService clientService;
         private final EmailService emailService;
+        private final HistoriqueService historiqueService;
         private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
         @Value("${app.google.client-id:}")
         private String googleClientId;
 
         public AuthController(ClientRepository clientRepository,
-                        EmailService emailService) {
+                        ClientService clientService,
+                        EmailService emailService,
+                        HistoriqueService historiqueService) {
                 this.clientRepository = clientRepository;
+                this.clientService = clientService;
                 this.emailService = emailService;
+                this.historiqueService = historiqueService;
         }
 
         // ----------------------------------------------------------------
@@ -118,11 +128,16 @@ public class AuthController {
                                         "Ce numéro de téléphone est déjà utilisé.");
                 }
 
-                if (request.getAge() == null
-                                || request.getAge() < 18
-                                || request.getAge() > 100) {
+                if (request.getDateNaissance() == null) {
                         return erreur(HttpStatus.BAD_REQUEST,
-                                        "L'âge doit être compris entre 18 et 100 ans.");
+                                        "La date de naissance est obligatoire.");
+                }
+
+                // Calcul de l'âge à partir de la date de naissance
+                int age = Period.between(request.getDateNaissance(), LocalDate.now()).getYears();
+                if (age < 18 || age > 100) {
+                        return erreur(HttpStatus.BAD_REQUEST,
+                                        "Vous devez avoir entre 18 et 100 ans pour vous inscrire.");
                 }
 
                 if (request.getSexe() == null) {
@@ -179,7 +194,7 @@ public class AuthController {
                 client.setNumTel(request.getNumTel());
                 client.setMotDePasse(
                                 passwordEncoder.encode(request.getMotDePasse()));
-                client.setAge(request.getAge());
+                client.setDateNaissance(request.getDateNaissance());
                 client.setSexe(sexe);
                 client.setPoids(poids);
                 client.setTaille(taille);
@@ -194,6 +209,11 @@ public class AuthController {
                                 LocalDateTime.now().plusHours(24));
 
                 Client saved = clientRepository.save(client);
+
+                // Enregistrement initial dans l'historique (force=true car c'est
+                // la première entrée — pas de valeur précédente à comparer)
+                historiqueService.enregistrerPoids(saved, poids, true);
+                historiqueService.enregistrerObjectif(saved, objectif, true);
 
                 // Envoi de l'email de vérification (US3)
                 try {
@@ -306,14 +326,15 @@ public class AuthController {
 
                         if (client == null) {
                                 // 3. Nouveau client Google : création du compte
+                                // (profil incomplet — l'app Android doit proposer
+                                //  la complétion via l'écran profil : nouveau=true)
                                 client = new Client();
                                 client.setNom(nomFamille != null ? nomFamille : "");
                                 client.setPrenom(prenom != null ? prenom : "");
                                 client.setEmail(email);
                                 // Mot de passe aléatoire : connexion uniquement via Google
                                 client.setMotDePasse(
-                                                passwordEncoder.encode(UUID.randomUUID()
-                                                                .toString()));
+                                                passwordEncoder.encode(UUID.randomUUID().toString()));
                                 client.setDateCreation(LocalDateTime.now());
                                 client.setEmailVerifie(true);
                                 client.setGoogleId(googleId);
@@ -806,7 +827,9 @@ public class AuthController {
                                         "Mot de passe incorrect.");
                 }
 
-                clientRepository.delete(client);
+                // Archivage du compte (les données restent accessibles
+                // au nutritionniste / coach) puis invalidation de la session
+                clientService.archiverCompte(client);
                 session.invalidate();
 
                 return ResponseEntity.ok(Map.of(

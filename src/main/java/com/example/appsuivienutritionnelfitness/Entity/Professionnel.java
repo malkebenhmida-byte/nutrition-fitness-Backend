@@ -34,8 +34,8 @@ public class Professionnel {
     @Column(nullable = false, length = 30)
     private String type;
 
-    /** Numéro d'ordre professionnel ou référence du justificatif */
-    @Column(name = "numero_professionnel", length = 100)
+    /** Nom du fichier CV PDF stocké dans uploads/cv/ */
+    @Column(name = "numero_professionnel", length = 255)
     private String numeroProfessionnel;
 
     /** Compte activé par un admin après validation du justificatif */

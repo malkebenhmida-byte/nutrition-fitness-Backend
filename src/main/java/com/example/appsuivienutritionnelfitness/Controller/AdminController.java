@@ -4,10 +4,16 @@ import com.example.appsuivienutritionnelfitness.Entity.Professionnel;
 import com.example.appsuivienutritionnelfitness.Repository.ProfessionnelRepository;
 
 import jakarta.servlet.http.HttpSession;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -115,6 +121,56 @@ public class AdminController {
         return ResponseEntity.ok(Map.of(
                 "message", pro.getPrenom() + " " + pro.getNom() + " a été activé avec succès."
         ));
+    }
+
+    // ----------------------------------------------------------------
+    //  TÉLÉCHARGER / VISUALISER LE CV D'UN PROFESSIONNEL
+    // ----------------------------------------------------------------
+
+    @GetMapping("/professionnels/{id}/cv")
+    public ResponseEntity<?> getCv(@PathVariable Integer id,
+                                   HttpSession session) {
+        if (session.getAttribute("admin") == null) {
+            return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
+        }
+
+        Professionnel pro = proRepository.findById(id).orElse(null);
+        if (pro == null) {
+            return erreur(HttpStatus.NOT_FOUND, "Professionnel introuvable.");
+        }
+
+        String nomFichier = pro.getNumeroProfessionnel();
+        if (nomFichier == null || nomFichier.isBlank()) {
+            return erreur(HttpStatus.NOT_FOUND, "Aucun CV enregistré pour ce professionnel.");
+        }
+
+        try {
+            // Chemin absolu basé sur le répertoire de travail du serveur
+            Path dossierCv = Paths.get(System.getProperty("user.dir"), "uploads", "cv");
+            Path cheminFichier = dossierCv.resolve(nomFichier).normalize();
+
+            // Sécurité : vérifier que le fichier est bien dans uploads/cv/
+            if (!cheminFichier.startsWith(dossierCv)) {
+                return erreur(HttpStatus.BAD_REQUEST, "Chemin de fichier invalide.");
+            }
+
+            Resource resource = new UrlResource(cheminFichier.toUri());
+
+            if (!resource.exists() || !resource.isReadable()) {
+                return erreur(HttpStatus.NOT_FOUND,
+                        "Le fichier CV est introuvable. (chemin: " + cheminFichier + ")");
+            }
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "inline; filename=\"cv_" + pro.getPrenom() + "_" + pro.getNom() + ".pdf\"")
+                    .body(resource);
+
+        } catch (Exception e) {
+            return erreur(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Erreur lors de l'accès au CV : " + e.getMessage());
+        }
     }
 
     // ----------------------------------------------------------------
