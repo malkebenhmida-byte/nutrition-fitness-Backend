@@ -6,10 +6,13 @@ import { LogoBrand } from '../components/Logo';
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [professionnels, setProfessionnels] = useState([]);
-  const [filter, setFilter] = useState('pending'); // 'pending' | 'all'
+  const [filter, setFilter] = useState('pending');
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  // PDF viewer : null = fermé, sinon { url, nom, loading }
+  const [cvModal, setCvModal] = useState(null);
 
   useEffect(() => { fetchPros(); }, [filter]);
 
@@ -27,6 +30,44 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const ouvrirCv = async (pro) => {
+    setCvModal({ nom: `${pro.prenom} ${pro.nom}`, loading: true, url: null });
+
+    try {
+      // Récupérer le PDF via axios (envoie le cookie de session)
+      const res = await api.get(
+        `/api/admin/professionnels/${pro.id}/cv`,
+        { responseType: 'blob' }   // recevoir les données binaires
+      );
+
+      // Créer une URL temporaire pour le blob
+      const blobUrl = URL.createObjectURL(res.data);
+      setCvModal({ nom: `${pro.prenom} ${pro.nom}`, loading: false, url: blobUrl });
+
+    } catch (err) {
+      const msg = err.response?.data?.message
+        || 'Impossible de charger le CV. Le fichier est peut-être introuvable.';
+      // Essayer de lire le message d'erreur depuis le blob
+      if (err.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text();
+          const json = JSON.parse(text);
+          setCvModal({ nom: `${pro.prenom} ${pro.nom}`, loading: false, url: null, error: json.message || msg });
+        } catch {
+          setCvModal({ nom: `${pro.prenom} ${pro.nom}`, loading: false, url: null, error: msg });
+        }
+      } else {
+        setCvModal({ nom: `${pro.prenom} ${pro.nom}`, loading: false, url: null, error: msg });
+      }
+    }
+  };
+
+  const fermerCv = () => {
+    // Libérer la mémoire du blob URL
+    if (cvModal?.url) URL.revokeObjectURL(cvModal.url);
+    setCvModal(null);
   };
 
   const activer = async (id, nom, prenom) => {
@@ -58,6 +99,7 @@ export default function AdminDashboard() {
   };
 
   return (
+  <>
     <div className="dashboard-layout">
       {/* Sidebar */}
       <aside className="sidebar">
@@ -113,7 +155,7 @@ export default function AdminDashboard() {
                   <th>Nom</th>
                   <th>Email</th>
                   <th>Type</th>
-                  <th>N° professionnel</th>
+                  <th>CV</th>
                   <th>Statut</th>
                   <th>Actions</th>
                 </tr>
@@ -135,7 +177,19 @@ export default function AdminDashboard() {
                         {pro.type === 'nutritionniste' ? '🥗 Nutritionniste' : '💪 Coach'}
                       </span>
                     </td>
-                    <td>{pro.numeroProfessionnel}</td>
+                    <td>
+                      {pro.numeroProfessionnel ? (
+                        <button
+                          className="btn-cv"
+                          onClick={() => ouvrirCv(pro)}
+                          title="Visualiser le CV PDF"
+                        >
+                          📄 Voir le CV
+                        </button>
+                      ) : (
+                        <span style={{ color: '#aaa', fontSize: '0.85rem' }}>Aucun CV</span>
+                      )}
+                    </td>
                     <td>
                       <span className={`status-badge ${pro.actif ? 'status-actif' : 'status-pending'}`}>
                         {pro.actif ? 'Actif' : 'En attente'}
@@ -163,5 +217,37 @@ export default function AdminDashboard() {
         )}
       </main>
     </div>
+
+    {/* ── Modale visualisation CV PDF ─────────────────────────── */}
+    {cvModal && (
+      <div className="cv-modal-overlay" onClick={fermerCv}>
+        <div className="cv-modal" onClick={e => e.stopPropagation()}>
+          <div className="cv-modal-header">
+            <h2>📄 CV — {cvModal.nom}</h2>
+            <button className="cv-modal-close" onClick={fermerCv}>✕</button>
+          </div>
+
+          {cvModal.loading ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1 }}>
+              <p style={{ color: '#888' }}>Chargement du CV…</p>
+            </div>
+          ) : cvModal.error ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, padding: 40, textAlign: 'center' }}>
+              <div>
+                <p style={{ fontSize: '2rem', marginBottom: 10 }}>⚠️</p>
+                <p style={{ color: '#c0392b', fontSize: '0.9rem' }}>{cvModal.error}</p>
+              </div>
+            </div>
+          ) : (
+            <iframe
+              src={cvModal.url}
+              title={`CV de ${cvModal.nom}`}
+              className="cv-modal-iframe"
+            />
+          )}
+        </div>
+      </div>
+    )}
+  </>
   );
 }

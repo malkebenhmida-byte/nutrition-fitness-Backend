@@ -93,7 +93,19 @@ export default function MesClients() {
                     {labelObjectif(client.objectif)}
                   </span>
                 </div>
-                <span className="client-arrow">›</span>
+                <div className="client-actions">
+                  <button className="client-action-btn"
+                    onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/plan`); }}
+                    title="Plan nutritionnel">
+                    🍽️ Plan
+                  </button>
+                  <button className="client-action-btn"
+                    onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/seances`); }}
+                    title="Séances sportives">
+                    🏋️ Séances
+                  </button>
+                  <span className="client-arrow">›</span>
+                </div>
               </div>
             ))}
           </div>

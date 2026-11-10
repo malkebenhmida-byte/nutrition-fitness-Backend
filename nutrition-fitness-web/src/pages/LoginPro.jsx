@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { GoogleLogin } from '@react-oauth/google';
 import api from '../api/api';
 import { LogoBrand } from '../components/Logo';
 import PasswordInput from '../components/PasswordInput';
@@ -13,6 +14,7 @@ export default function LoginPro() {
   const handleChange = e =>
     setForm({ ...form, [e.target.name]: e.target.value });
 
+  /* ── Connexion classique ─────────────────────────────────────────── */
   const handleSubmit = async e => {
     e.preventDefault();
     setError('');
@@ -29,6 +31,29 @@ export default function LoginPro() {
     } finally {
       setLoading(false);
     }
+  };
+
+  /* ── Connexion Google — succès ───────────────────────────────────── */
+  const handleGoogleSuccess = async ({ credential }) => {
+    setError('');
+    setLoading(true);
+    try {
+      const res = await api.post('/api/auth/google', { idToken: credential });
+      // Si le compte est nouveau ou incomplet, proposer de compléter le profil
+      navigate('/dashboard');
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        'Connexion Google échouée. Veuillez réessayer.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* ── Connexion Google — erreur ───────────────────────────────────── */
+  const handleGoogleError = () => {
+    setError('La connexion avec Google a échoué. Veuillez réessayer.');
   };
 
   return (
@@ -59,6 +84,24 @@ export default function LoginPro() {
             {loading ? 'Connexion…' : 'Se connecter'}
           </button>
         </form>
+
+        {/* Séparateur */}
+        <div className="divider">
+          <span>ou</span>
+        </div>
+
+        {/* Bouton Google officiel */}
+        <div className="google-btn-wrapper">
+          <GoogleLogin
+            onSuccess={handleGoogleSuccess}
+            onError={handleGoogleError}
+            text="signin_with"
+            shape="rectangular"
+            logo_alignment="left"
+            width="100%"
+            locale="fr"
+          />
+        </div>
 
         <p className="auth-link">
           <Link to="/forgot-password">Mot de passe oublié ?</Link>
