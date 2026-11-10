@@ -854,3 +854,585 @@ body {
 .btn-reject:hover {
   background: #fecaca;
 }
+
+/* ===== Zone upload CV ===== */
+.cv-upload-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 100px;
+  padding: 20px;
+  border: 2px dashed #b5a882;
+  border-radius: 10px;
+  background: #faf8f3;
+  color: #7a6e5a;
+  font-size: 0.9rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.cv-upload-zone:hover {
+  border-color: #4a7c59;
+  background: #f0f5f1;
+  color: #4a7c59;
+}
+
+.cv-upload-zone svg {
+  opacity: 0.7;
+}
+
+.cv-upload-zone small {
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+.cv-filename {
+  font-weight: 600;
+  color: #4a7c59;
+  word-break: break-all;
+}
+
+/* ===== Séparateur "ou" entre login classique et Google ===== */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: #9e9e9e;
+  font-size: 0.85rem;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #ddd;
+}
+
+/* ===== Bouton Google centré ===== */
+.google-btn-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+/* ===== Bouton Voir le CV ===== */
+.btn-cv {
+  background: #e8f0fe;
+  color: #1a73e8;
+  border: 1px solid #c5d8fb;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.btn-cv:hover {
+  background: #c5d8fb;
+}
+
+/* ===== Modale CV PDF ===== */
+.cv-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.cv-modal {
+  background: #fff;
+  border-radius: 12px;
+  width: 90vw;
+  max-width: 900px;
+  height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+.cv-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid #eee;
+  background: #f8f9fa;
+}
+
+.cv-modal-header h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+}
+
+.cv-modal-close {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  color: #666;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.cv-modal-close:hover {
+  background: #eee;
+  color: #333;
+}
+
+.cv-modal-iframe {
+  flex: 1;
+  width: 100%;
+  border: none;
+}
+
+/* ===== Client card actions ===== */
+.client-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.client-action-btn {
+  padding: 5px 10px;
+  background: #f0f7eb;
+  border: 1px solid #c5e0a8;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #2d5a27;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+
+.client-action-btn:hover {
+  background: #d4eec0;
+}
+
+/* ===== Plan nutritionnel — page ===== */
+.plan-nutri-page {
+  max-width: 1200px;
+}
+
+.plan-save-btn {
+  width: auto;
+  padding: 10px 24px;
+  margin-top: 0;
+}
+
+/* Profil client compact */
+.client-info-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 16px 20px;
+  border: 1.5px solid #e5e0d8;
+  margin-bottom: 20px;
+}
+
+.client-info-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2d5a27, #7bc142);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.client-info-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.client-info-details span {
+  font-size: 0.9rem;
+  color: #1a1a1a;
+}
+
+.client-info-meta {
+  font-size: 0.82rem !important;
+  color: #6b7280 !important;
+}
+
+/* ===== Grille hebdomadaire ===== */
+.plan-grid-wrapper {
+  overflow-x: auto;
+  margin-bottom: 24px;
+}
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(150px, 1fr));
+  gap: 10px;
+  min-width: 1050px;
+}
+
+.plan-day {
+  background: #fff;
+  border-radius: 12px;
+  border: 1.5px solid #e5e0d8;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.plan-day-header {
+  padding: 8px 10px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  background: #f5f0e8;
+  color: #2d5a27;
+  border-bottom: 1px solid #f0ebe0;
+}
+
+/* Créneau de repas */
+.plan-slot {
+  padding: 8px 10px;
+  border-top: 1px solid #f5f0e8;
+  min-height: 100px;
+  cursor: pointer;
+  transition: background 0.15s;
+  position: relative;
+}
+
+.plan-slot:hover {
+  background: #fafaf8;
+}
+
+.plan-slot.assigned {
+  background: #f8fdf5;
+}
+
+.plan-slot.assigned:hover {
+  background: #f0f7eb;
+}
+
+.plan-meal-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #9ca3af;
+  margin-bottom: 4px;
+}
+
+.plan-slot-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 60px;
+  color: #c5e0a8;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1.5px dashed #e5e0d8;
+  border-radius: 8px;
+}
+
+.plan-slot-empty:hover {
+  border-color: #7bc142;
+  color: #2d5a27;
+}
+
+/* Plat mini dans le créneau */
+.plat-mini {
+  background: #fff;
+  border: 1px solid #c5e0a8;
+  border-radius: 8px;
+  padding: 8px;
+  position: relative;
+}
+
+.plat-mini-name {
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: #1a1a1a;
+  margin-bottom: 4px;
+  padding-right: 18px;
+  line-height: 1.3;
+}
+
+.plat-mini-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.68rem;
+  color: #6b7280;
+}
+
+.btn-remove-plat {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: none;
+  border: none;
+  color: #dc2626;
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 2px 5px;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.btn-remove-plat:hover {
+  background: #fee2e2;
+}
+
+/* Totaux du jour */
+.day-totals {
+  padding: 8px 10px;
+  background: #f0f7eb;
+  border-top: 1px solid #e5e0d8;
+  text-align: center;
+}
+
+.day-totals-kcal {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2d5a27;
+  display: block;
+}
+
+.day-totals-macros {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.68rem;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+/* ===== Récapitulatif hebdomadaire ===== */
+.weekly-recap {
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px 24px;
+  border: 1.5px solid #e5e0d8;
+  margin-bottom: 20px;
+}
+
+.weekly-recap h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #2d5a27;
+  margin-bottom: 16px;
+}
+
+.recap-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.recap-stat {
+  text-align: center;
+  padding: 12px;
+  background: #f5f0e8;
+  border-radius: 10px;
+}
+
+.recap-value {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #2d5a27;
+}
+
+.recap-label {
+  display: block;
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.recap-count {
+  text-align: center;
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+/* ===== Modale de sélection de repas ===== */
+.meal-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.meal-modal {
+  background: #fff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 720px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+.meal-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #eee;
+  background: #f8f9fa;
+  border-radius: 16px 16px 0 0;
+}
+
+.meal-modal-header h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #2d5a27;
+  margin: 0;
+}
+
+.meal-modal-close {
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  color: #666;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.meal-modal-close:hover {
+  background: #eee;
+}
+
+.meal-modal-search {
+  padding: 14px 20px;
+  border-bottom: 1px solid #eee;
+}
+
+.meal-modal-search input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid #e5e0d8;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  background: #fafaf8;
+}
+
+.meal-modal-search input:focus {
+  outline: none;
+  border-color: #7bc142;
+  box-shadow: 0 0 0 3px rgba(123, 193, 66, 0.15);
+}
+
+.meal-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+/* Grille de plats dans la modale */
+.plat-search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.plat-card {
+  background: #fff;
+  border: 1.5px solid #e5e0d8;
+  border-radius: 10px;
+  padding: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.plat-card:hover {
+  border-color: #7bc142;
+  box-shadow: 0 4px 12px rgba(123, 193, 66, 0.12);
+}
+
+.plat-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+
+.plat-card-header h3 {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0;
+  flex: 1;
+}
+
+.plat-type-badge {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.plat-card-desc {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-bottom: 8px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.plat-card-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.plat-card-macros span {
+  background: #f5f0e8;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .recap-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .client-actions {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .plan-save-btn {
+    padding: 8px 16px;
+    font-size: 0.9rem;
+  }
+}

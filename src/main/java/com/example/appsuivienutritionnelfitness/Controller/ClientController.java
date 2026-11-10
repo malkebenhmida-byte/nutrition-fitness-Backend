@@ -3,6 +3,7 @@ package com.example.appsuivienutritionnelfitness.Controller;
 import com.example.appsuivienutritionnelfitness.dto.RegisterRequest;
 import com.example.appsuivienutritionnelfitness.Entity.Client;
 import com.example.appsuivienutritionnelfitness.Service.ClientService;
+import com.example.appsuivienutritionnelfitness.Service.HistoriqueService;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -11,6 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.Map;
 
 @RestController
@@ -18,9 +21,12 @@ import java.util.Map;
 public class ClientController {
 
     private final ClientService clientService;
+    private final HistoriqueService historiqueService;
 
-    public ClientController(ClientService clientService) {
+    public ClientController(ClientService clientService,
+                            HistoriqueService historiqueService) {
         this.clientService = clientService;
+        this.historiqueService = historiqueService;
     }
 
     // US3/US4/US5 : récupérer les informations du profil connecté.
@@ -40,6 +46,7 @@ public class ClientController {
         profil.put("nom", client.getNom());
         profil.put("prenom", client.getPrenom());
         profil.put("email", client.getEmail());
+        profil.put("dateNaissance", client.getDateNaissance());
         profil.put("age", client.getAge());
         profil.put("poids", client.getPoids());
         profil.put("taille", client.getTaille());
@@ -80,13 +87,20 @@ public class ClientController {
                             "Le nom et le prénom sont obligatoires."));
         }
 
-        Integer age = request.getAge();
+        Integer age = request.getDateNaissance() != null
+                ? Period.between(request.getDateNaissance(), LocalDate.now()).getYears()
+                : null;
         BigDecimal poids = request.getPoids();
         BigDecimal taille = request.getTaille();
 
-        if (age == null || age < 18 || age > 100) {
+        if (request.getDateNaissance() == null) {
             return ResponseEntity.badRequest().body(
-                    Map.of("message", "Âge invalide."));
+                    Map.of("message", "La date de naissance est obligatoire."));
+        }
+
+        if (age < 18 || age > 100) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("message", "Vous devez avoir entre 18 et 100 ans."));
         }
 
         if (poids == null
@@ -132,11 +146,16 @@ public class ClientController {
 
         client.setNom(request.getNom().trim());
         client.setPrenom(request.getPrenom().trim());
-        client.setAge(age);
+        client.setDateNaissance(request.getDateNaissance());
         client.setPoids(poids);
         client.setTaille(taille);
 
         clientService.saveClient(client);
+
+        // Enregistrement automatique dans l'historique (poids et objectif)
+        // si les valeurs ont changé par rapport à la dernière entrée
+        historiqueService.enregistrerPoids(client, poids, false);
+        historiqueService.enregistrerObjectif(client, client.getObjectif(), false);
 
         return ResponseEntity.ok(Map.of(
                 "message", "Profil modifié avec succès.",
@@ -148,6 +167,7 @@ public class ClientController {
     }
 
     // SUPPRIMER LE COMPTE DU CLIENT CONNECTÉ
+    // (redirige vers l'archivage sécurisé — voir DELETE /api/auth/account)
     @DeleteMapping("/profil")
     public ResponseEntity<?> supprimerProfil(HttpSession session) {
 
@@ -155,23 +175,21 @@ public class ClientController {
 
         if (clientId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message",
-                            "Veuillez vous connecter."));
+                    .body(Map.of("message", "Veuillez vous connecter."));
         }
 
-        if (!clientService.getClientById(clientId).isPresent()) {
+        Client client = clientService.getClientById(clientId).orElse(null);
+
+        if (client == null) {
             session.invalidate();
-
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("message",
-                            "Profil introuvable."));
+                    .body(Map.of("message", "Profil introuvable."));
         }
 
-        clientService.deleteClient(clientId);
+        // Archivage : les données restent accessibles au nutritionniste / coach
+        clientService.archiverCompte(client);
         session.invalidate();
 
-        return ResponseEntity.ok(Map.of(
-                "message", "Compte supprimé avec succès."
-        ));
+        return ResponseEntity.ok(Map.of("message", "Compte supprimé avec succès."));
     }
 }

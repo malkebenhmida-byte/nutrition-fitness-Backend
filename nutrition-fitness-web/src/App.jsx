@@ -6,6 +6,7 @@ import ResetPassword from './pages/ResetPassword';
 import MesClients from './pages/MesClients';
 import EvolutionClient from './pages/EvolutionClient';
 import SeancesSportives from './pages/SeancesSportives';
+import PlanNutritionnel from './pages/PlanNutritionnel';
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/dashboard" element={<MesClients />} />
         <Route path="/clients/:clientId/evolution" element={<EvolutionClient />} />
         <Route path="/clients/:clientId/seances" element={<SeancesSportives />} />
+        <Route path="/clients/:clientId/plan" element={<PlanNutritionnel />} />
 
         {/* Admin */}
         <Route path="/admin" element={<AdminLogin />} />

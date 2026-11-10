@@ -5,6 +5,7 @@ import com.example.appsuivienutritionnelfitness.Entity.Professionnel;
 import com.example.appsuivienutritionnelfitness.Repository.ClientRepository;
 import com.example.appsuivienutritionnelfitness.Repository.ProfessionnelRepository;
 import com.example.appsuivienutritionnelfitness.Service.EmailService;
+import com.example.appsuivienutritionnelfitness.Service.HistoriqueService;
 
 import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
@@ -14,7 +15,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -36,6 +43,7 @@ public class ProController {
     private final ProfessionnelRepository proRepository;
     private final ClientRepository clientRepository;
     private final EmailService emailService;
+    private final HistoriqueService historiqueService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Value("${app.url:http://localhost:8081}")
@@ -43,10 +51,12 @@ public class ProController {
 
     public ProController(ProfessionnelRepository proRepository,
                          ClientRepository clientRepository,
-                         EmailService emailService) {
+                         EmailService emailService,
+                         HistoriqueService historiqueService) {
         this.proRepository = proRepository;
         this.clientRepository = clientRepository;
         this.emailService = emailService;
+        this.historiqueService = historiqueService;
     }
 
     // ----------------------------------------------------------------
@@ -80,18 +90,17 @@ public class ProController {
     //  US26 : INSCRIPTION DU PROFESSIONNEL
     // ----------------------------------------------------------------
 
-    @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody Map<String, String> request) {
+    @PostMapping(value = "/register", consumes = "multipart/form-data")
+    public ResponseEntity<?> register(
+            @RequestParam("nom")        String nom,
+            @RequestParam("prenom")     String prenom,
+            @RequestParam("email")      String email,
+            @RequestParam("motDePasse") String motDePasse,
+            @RequestParam("numTel")     String numTel,
+            @RequestParam("type")       String type,
+            @RequestParam("cv")         MultipartFile cv) {
 
-        String nom = request.get("nom");
-        String prenom = request.get("prenom");
-        String email = request.get("email");
-        String motDePasse = request.get("motDePasse");
-        String numTel = request.get("numTel");
-        String type = request.get("type");
-        String numeroProfessionnel = request.get("numeroProfessionnel");
-
-        // Validation des champs obligatoires
+        // --- Validations ---
         if (nom == null || nom.isBlank() || prenom == null || prenom.isBlank()) {
             return erreur(HttpStatus.BAD_REQUEST, "Le nom et le prénom sont obligatoires.");
         }
@@ -116,19 +125,51 @@ public class ProController {
                     "Le type doit être 'nutritionniste' ou 'coach'.");
         }
 
-        if (numeroProfessionnel == null || numeroProfessionnel.isBlank()) {
+        // Validation du CV PDF
+        if (cv == null || cv.isEmpty()) {
+            return erreur(HttpStatus.BAD_REQUEST, "Veuillez insérer votre CV (PDF).");
+        }
+
+        String contentType = cv.getContentType();
+        if (!"application/pdf".equals(contentType)) {
             return erreur(HttpStatus.BAD_REQUEST,
-                    "Le numéro professionnel ou justificatif est obligatoire.");
+                    "Le CV doit être au format PDF.");
+        }
+
+        if (cv.getSize() > 5 * 1024 * 1024) {   // 5 Mo max
+            return erreur(HttpStatus.BAD_REQUEST,
+                    "Le CV ne doit pas dépasser 5 Mo.");
         }
 
         String emailNormalise = email.trim().toLowerCase();
 
         if (proRepository.existsByEmail(emailNormalise)) {
-            return erreur(HttpStatus.CONFLICT,
-                    "Cette adresse email est déjà utilisée.");
+            return erreur(HttpStatus.CONFLICT, "Cette adresse email est déjà utilisée.");
         }
 
-        // Création du professionnel
+        // --- Sauvegarde du fichier CV ---
+        String nomFichierCv;
+        try {
+            // Chemin absolu basé sur le répertoire de travail du serveur
+            Path dossierCv = Paths.get(System.getProperty("user.dir"), "uploads", "cv");
+            Files.createDirectories(dossierCv);
+
+            // Nom unique : UUID + nom original nettoyé (max 200 chars au total)
+            String nomOriginal = cv.getOriginalFilename() != null
+                    ? cv.getOriginalFilename().replaceAll("[^a-zA-Z0-9._-]", "_")
+                    : "cv.pdf";
+            nomFichierCv = UUID.randomUUID() + "_" + nomOriginal;
+
+            Path destination = dossierCv.resolve(nomFichierCv);
+            Files.copy(cv.getInputStream(), destination,
+                    StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            log.error("Erreur sauvegarde CV : {}", e.getMessage());
+            return erreur(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Erreur lors de la sauvegarde du CV. Veuillez réessayer.");
+        }
+
+        // --- Création du professionnel ---
         Professionnel pro = new Professionnel();
         pro.setNom(nom.trim());
         pro.setPrenom(prenom.trim());
@@ -136,8 +177,8 @@ public class ProController {
         pro.setMotDePasse(passwordEncoder.encode(motDePasse));
         pro.setNumTel(numTel);
         pro.setType(type);
-        pro.setNumeroProfessionnel(numeroProfessionnel.trim());
-        pro.setActif(false); // activé après validation admin
+        pro.setNumeroProfessionnel(nomFichierCv);   // stocke le nom du fichier CV
+        pro.setActif(false);                         // activé après validation admin
         pro.setDateCreation(LocalDateTime.now());
 
         proRepository.save(pro);
@@ -347,10 +388,14 @@ public class ProController {
     }
 
     // ----------------------------------------------------------------
-    //  US29 : HISTORIQUE DU POIDS (données simulées — à remplacer par
-    //          un vrai journal quand la table sera créée)
+    //  US29 : HISTORIQUE DU POIDS — données réelles
     // ----------------------------------------------------------------
 
+    /**
+     * GET /api/pro/clients/{clientId}/poids?jours=30
+     * Retourne les mesures de poids réelles d'un client sur les N derniers jours.
+     * Si jours=0, retourne tout l'historique.
+     */
     @GetMapping("/clients/{clientId}/poids")
     public ResponseEntity<?> getPoidsHistorique(@PathVariable Integer clientId,
                                                  @RequestParam(defaultValue = "30") int jours,
@@ -366,40 +411,83 @@ public class ProController {
             return erreur(HttpStatus.NOT_FOUND, "Client introuvable.");
         }
 
-        // Données simulées : poids actuel du profil ± légères variations
-        // À remplacer quand le journal de poids sera implémenté
-        java.util.List<Map<String, Object>> historique = new java.util.ArrayList<>();
-        if (client.getPoids() != null) {
-            double poidsBase = client.getPoids().doubleValue();
-            java.time.LocalDate debut = java.time.LocalDate.now().minusDays(jours);
-            java.util.Random rnd = new java.util.Random(clientId);
-            double poidsCourant = poidsBase + (rnd.nextDouble() * 4 - 2);
+        java.util.List<Map<String, Object>> historique = jours > 0
+                ? historiqueService.getHistoriquePoidsParPeriode(clientId, jours)
+                : historiqueService.getHistoriquePoids(clientId);
 
-            for (int i = 0; i <= jours; i += Math.max(1, jours / 10)) {
-                Map<String, Object> point = new HashMap<>();
-                point.put("date", debut.plusDays(i).toString());
-                point.put("poids", Math.round(poidsCourant * 10.0) / 10.0);
-                historique.add(point);
-                poidsCourant += (rnd.nextDouble() * 0.6 - 0.3);
-            }
+        return ResponseEntity.ok(Map.of(
+                "clientId", clientId,
+                "nom", client.getNom(),
+                "prenom", client.getPrenom(),
+                "poidsActuel", client.getPoids(),
+                "objectif", client.getObjectif() != null
+                        ? client.getObjectif().name() : null,
+                "historique", historique
+        ));
+    }
+
+    // ----------------------------------------------------------------
+    //  US29 : HISTORIQUE DES OBJECTIFS
+    // ----------------------------------------------------------------
+
+    /**
+     * GET /api/pro/clients/{clientId}/objectifs
+     * Retourne l'historique complet des changements d'objectif d'un client.
+     */
+    @GetMapping("/clients/{clientId}/objectifs")
+    public ResponseEntity<?> getObjectifHistorique(@PathVariable Integer clientId,
+                                                    HttpSession session) {
+
+        Integer proId = (Integer) session.getAttribute("proId");
+        if (proId == null) {
+            return erreur(HttpStatus.UNAUTHORIZED, "Veuillez vous connecter.");
         }
 
-        // Calcul simplifié de l'objectif atteint
-        boolean objectifAtteint = false;
-        if (client.getObjectif() != null && !historique.isEmpty()) {
-            double premier = ((Number) historique.get(0).get("poids")).doubleValue();
-            double dernier = ((Number) historique.get(historique.size() - 1).get("poids")).doubleValue();
-            objectifAtteint = switch (client.getObjectif().name()) {
-                case "perdre_poids" -> dernier < premier;
-                case "gagne_poids" -> dernier > premier;
-                case "maintenir_masse" -> Math.abs(dernier - premier) < 1.0;
-                default -> false;
-            };
+        Client client = clientRepository.findById(clientId).orElse(null);
+        if (client == null) {
+            return erreur(HttpStatus.NOT_FOUND, "Client introuvable.");
         }
 
         return ResponseEntity.ok(Map.of(
-                "historique", historique,
-                "objectifAtteint", objectifAtteint
+                "clientId", clientId,
+                "nom", client.getNom(),
+                "prenom", client.getPrenom(),
+                "historique", historiqueService.getHistoriqueObjectif(clientId)
         ));
+    }
+
+    // ----------------------------------------------------------------
+    //  US29 : STATISTIQUES COMPLÈTES D'UN CLIENT
+    // ----------------------------------------------------------------
+
+    /**
+     * GET /api/pro/clients/{clientId}/statistiques
+     * Retourne les statistiques calculées (variation poids, progression
+     * objectif, nombre de changements d'objectif, etc.).
+     */
+    @GetMapping("/clients/{clientId}/statistiques")
+    public ResponseEntity<?> getStatistiques(@PathVariable Integer clientId,
+                                              HttpSession session) {
+
+        Integer proId = (Integer) session.getAttribute("proId");
+        if (proId == null) {
+            return erreur(HttpStatus.UNAUTHORIZED, "Veuillez vous connecter.");
+        }
+
+        Client client = clientRepository.findById(clientId).orElse(null);
+        if (client == null) {
+            return erreur(HttpStatus.NOT_FOUND, "Client introuvable.");
+        }
+
+        Map<String, Object> stats = historiqueService.getStatistiques(client);
+        stats.put("clientId", clientId);
+        stats.put("nom", client.getNom());
+        stats.put("prenom", client.getPrenom());
+        stats.put("dateNaissance", client.getDateNaissance());
+        stats.put("age", client.getAge());
+        stats.put("taille", client.getTaille());
+        stats.put("sexe", client.getSexe() != null ? client.getSexe().name() : null);
+
+        return ResponseEntity.ok(stats);
     }
 }

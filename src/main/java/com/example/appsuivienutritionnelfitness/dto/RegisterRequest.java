@@ -1,6 +1,7 @@
 package com.example.appsuivienutritionnelfitness.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public class RegisterRequest {
     private String nom;
@@ -8,11 +9,11 @@ public class RegisterRequest {
     private String email;
     private String numTel;
     private String motDePasse;
-    private Integer age;
+    private LocalDate dateNaissance;
     private String sexe;
     private String objectif;
-    private BigDecimal poids ;
-    private BigDecimal taille ;
+    private BigDecimal poids;
+    private BigDecimal taille;
     public RegisterRequest() {}
 
     public String getNom() { return nom; }
@@ -30,8 +31,8 @@ public class RegisterRequest {
     public String getMotDePasse() { return motDePasse; }
     public void setMotDePasse(String motDePasse) { this.motDePasse = motDePasse; }
 
-    public Integer getAge() { return age; }
-    public void setAge(Integer age) { this.age = age; }
+    public LocalDate getDateNaissance() { return dateNaissance; }
+    public void setDateNaissance(LocalDate dateNaissance) { this.dateNaissance = dateNaissance; }
 
 
     public String getSexe() { return sexe; }

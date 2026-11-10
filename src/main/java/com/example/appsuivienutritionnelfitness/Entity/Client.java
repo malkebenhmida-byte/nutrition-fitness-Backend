@@ -1,7 +1,9 @@
 package com.example.appsuivienutritionnelfitness.Entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 
 @Entity
 @Table(name = "client")
@@ -26,7 +28,8 @@ public class Client {
     @Column(name = "mot_de_passe", nullable = false, length = 255)
     private String motDePasse;
 
-    private Integer age;
+    @Column(name = "date_naissance")
+    private LocalDate dateNaissance;
 
     @Enumerated(EnumType.STRING)
     private Sexe sexe;
@@ -43,7 +46,14 @@ public class Client {
     @Enumerated(EnumType.STRING)
     private Objectif objectif;
 
-    // --- Champs pour la sécurité du compte ---
+    // --- Champs pour l'archivage ---
+
+    /** true si le compte a été supprimé (archivé) */
+    @Column(name = "archive", nullable = false)
+    private Boolean archive = false;
+
+    @Column(name = "date_suppression")
+    private LocalDateTime dateSuppression;
 
     @Column(name = "email_verifie", nullable = false)
     private Boolean emailVerifie = false;
@@ -151,12 +161,18 @@ public class Client {
         this.motDePasse = motDePasse;
     }
 
-    public Integer getAge() {
-        return age;
+    public LocalDate getDateNaissance() {
+        return dateNaissance;
     }
 
-    public void setAge(Integer age) {
-        this.age = age;
+    public void setDateNaissance(LocalDate dateNaissance) {
+        this.dateNaissance = dateNaissance;
+    }
+
+    /** Calcule l'âge en années à partir de la date de naissance. */
+    public int getAge() {
+        if (dateNaissance == null) return 0;
+        return Period.between(dateNaissance, LocalDate.now()).getYears();
     }
 
     public Sexe getSexe() {
@@ -225,6 +241,22 @@ public class Client {
 
     public void setResetTokenExpiration(LocalDateTime resetTokenExpiration) {
         this.resetTokenExpiration = resetTokenExpiration;
+    }
+
+    public Boolean getArchive() {
+        return archive;
+    }
+
+    public void setArchive(Boolean archive) {
+        this.archive = archive;
+    }
+
+    public LocalDateTime getDateSuppression() {
+        return dateSuppression;
+    }
+
+    public void setDateSuppression(LocalDateTime dateSuppression) {
+        this.dateSuppression = dateSuppression;
     }
 
     public String getNouvelEmail() {
