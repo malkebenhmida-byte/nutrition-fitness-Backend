@@ -1,0 +1,11 @@
+package com.example.appsuivienutritionnelfitness.Repository;
+
+import com.example.appsuivienutritionnelfitness.Entity.Exercice;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface ExerciceRepository extends JpaRepository<Exercice, Integer> {
+    List<Exercice> findByNiveau(String niveau);
+    boolean existsByNom(String nom);
+}
