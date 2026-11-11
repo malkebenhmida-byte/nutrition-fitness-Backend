@@ -29,6 +29,19 @@ export default function PlanNutritionnel() {
   const { clientId } = useParams();
   const navigate = useNavigate();
 
+  // Réservé au nutritionniste
+  const proType = localStorage.getItem('proType');
+  if (proType && proType !== 'nutritionniste') {
+    return (
+      <div className="page-container">
+        <button className="btn-back" onClick={() => navigate('/dashboard')}>← Mes clients</button>
+        <div className="alert alert-error">
+          Cet espace est réservé aux nutritionnistes.
+        </div>
+      </div>
+    );
+  }
+
   const [client, setClient] = useState(null);
   const [plats, setPlats] = useState([]);
   const [planning, setPlanning] = useState({});
@@ -44,6 +57,7 @@ export default function PlanNutritionnel() {
 
   const fetchData = async () => {
     setLoading(true);
+    setPlanning({});  // ← Vider le plan du client précédent
     try {
       const [clientRes, platsRes] = await Promise.all([
         api.get(`/api/pro/clients/${clientId}`),
@@ -55,6 +69,7 @@ export default function PlanNutritionnel() {
       // Charger le plan existant
       try {
         const planRes = await api.get(`/api/pro/clients/${clientId}/plan`);
+        console.log(`[PlanNutri] clientId=${clientId}, planData=`, planRes.data);
         if (planRes.data && planRes.data.repas) {
           const loaded = {};
           planRes.data.repas.forEach(r => {

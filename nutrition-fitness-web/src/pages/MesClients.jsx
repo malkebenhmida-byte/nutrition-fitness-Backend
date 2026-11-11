@@ -10,6 +10,9 @@ export default function MesClients() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Type du pro connecté : "nutritionniste" ou "coach"
+  const proType = localStorage.getItem('proType') || '';
+
   useEffect(() => { fetchClients(); }, []);
 
   const fetchClients = async () => {
@@ -31,6 +34,8 @@ export default function MesClients() {
 
   const handleLogout = async () => {
     await api.post('/api/pro/logout').catch(() => { });
+    localStorage.removeItem('proType');
+    localStorage.removeItem('proName');
     navigate('/login');
   };
 
@@ -94,16 +99,20 @@ export default function MesClients() {
                   </span>
                 </div>
                 <div className="client-actions">
-                  <button className="client-action-btn"
-                    onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/plan`); }}
-                    title="Plan nutritionnel">
-                    🍽️ Plan
-                  </button>
-                  <button className="client-action-btn"
-                    onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/seances`); }}
-                    title="Séances sportives">
-                    🏋️ Séances
-                  </button>
+                  {proType === 'nutritionniste' && (
+                    <button className="client-action-btn"
+                      onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/plan`); }}
+                      title="Plan nutritionnel">
+                      🍽️ Plan
+                    </button>
+                  )}
+                  {proType === 'coach' && (
+                    <button className="client-action-btn"
+                      onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/seances`); }}
+                      title="Séances sportives">
+                      🏋️ Séances
+                    </button>
+                  )}
                   <span className="client-arrow">›</span>
                 </div>
               </div>

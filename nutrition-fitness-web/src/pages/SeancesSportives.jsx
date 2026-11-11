@@ -6,6 +6,19 @@ export default function SeancesSportives() {
   const { clientId } = useParams();
   const navigate = useNavigate();
 
+  // Réservé au coach sportif
+  const proType = localStorage.getItem('proType');
+  if (proType && proType !== 'coach') {
+    return (
+      <div className="page-container">
+        <button className="btn-back" onClick={() => navigate('/dashboard')}>← Mes clients</button>
+        <div className="alert alert-error">
+          Cet espace est réservé aux coachs sportifs.
+        </div>
+      </div>
+    );
+  }
+
   const [seances, setSeances] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingSeance, setEditingSeance] = useState(null);

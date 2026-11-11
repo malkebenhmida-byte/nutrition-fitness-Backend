@@ -25,6 +25,8 @@ export default function LoginPro() {
         setError('Votre compte est en attente de validation par un administrateur.');
         return;
       }
+      localStorage.setItem('proType', res.data.type); // "nutritionniste" ou "coach"
+      localStorage.setItem('proName', `${res.data.prenom} ${res.data.nom}`);
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Email ou mot de passe incorrect.');
