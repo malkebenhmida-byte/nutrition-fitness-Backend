@@ -1436,3 +1436,279 @@ body {
     font-size: 0.9rem;
   }
 }
+
+/* ===== Séances sportives ===== */
+.seances-page {
+  max-width: 1100px;
+}
+
+.seance-new-btn {
+  width: auto;
+  padding: 10px 24px;
+  margin-top: 0;
+}
+
+.seance-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.82rem;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.seance-updated {
+  font-style: italic;
+  opacity: 0.85;
+}
+
+/* En-tête de la section exercices du formulaire */
+.exercices-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.exercices-section-header h3 {
+  margin: 0;
+}
+
+/* Liste des exercices sélectionnés dans le formulaire */
+.selected-exercices-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.selected-exercice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #f5f0e8;
+  border-radius: 10px;
+}
+
+.selected-exercice-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+
+.selected-exercice-info span {
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.ex-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #e5e0d8;
+}
+
+.ex-thumb-lg {
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #e5e0d8;
+}
+
+/* Grille d'exercices dans une séance (affichage) */
+.seance-exercices-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.seance-exercice-card {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  background: #fafaf8;
+  border: 1.5px solid #e5e0d8;
+  border-radius: 12px;
+}
+
+.seance-exercice-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.seance-exercice-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.seance-exercice-title strong {
+  font-size: 0.92rem;
+  color: #1a1a1a;
+}
+
+.seance-exercice-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #374151;
+  margin-bottom: 4px;
+}
+
+.seance-exercice-stats span {
+  background: #fff;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #e5e0d8;
+}
+
+.seance-exercice-muscles {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* Badge de niveau */
+.niveau-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+/* ===== Modale de sélection d'exercices ===== */
+.seance-picker {
+  max-width: 820px;
+}
+
+.seance-picker-filters {
+  padding: 14px 20px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.seance-picker-filters input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid #e5e0d8;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  background: #fafaf8;
+}
+
+.seance-picker-filters input:focus {
+  outline: none;
+  border-color: #7bc142;
+  box-shadow: 0 0 0 3px rgba(123, 193, 66, 0.15);
+}
+
+.niveau-filtres {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Grille d'exercices dans le sélecteur */
+.exercice-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.exercice-pick-card {
+  background: #fff;
+  border: 1.5px solid #e5e0d8;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+.exercice-pick-card:hover {
+  border-color: #7bc142;
+  box-shadow: 0 4px 12px rgba(123, 193, 66, 0.12);
+}
+
+.exercice-pick-card.selected {
+  border-color: #2d5a27;
+  background: #f0f7eb;
+  box-shadow: 0 0 0 2px #2d5a27 inset;
+}
+
+.exercice-pick-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #f5f0e8;
+  overflow: hidden;
+}
+
+.exercice-pick-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.exercice-pick-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 2rem;
+}
+
+.exercice-pick-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #2d5a27;
+  color: #fff;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.exercice-pick-info {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.exercice-pick-info strong {
+  font-size: 0.86rem;
+  color: #1a1a1a;
+}
+
+.seance-picker-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  border-top: 1px solid #eee;
+  background: #f8f9fa;
+  border-radius: 0 0 16px 16px;
+  font-size: 0.88rem;
+  color: #374151;
+  font-weight: 600;
+}
