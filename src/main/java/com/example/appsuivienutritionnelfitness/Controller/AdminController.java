@@ -2,8 +2,14 @@ package com.example.appsuivienutritionnelfitness.Controller;
 
 import com.example.appsuivienutritionnelfitness.Entity.Professionnel;
 import com.example.appsuivienutritionnelfitness.Repository.ProfessionnelRepository;
+import com.example.appsuivienutritionnelfitness.Service.EmailService;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.servlet.http.HttpSession;
+import jakarta.transaction.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
@@ -26,14 +32,22 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/admin")
 public class AdminController {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminController.class);
+
     // Identifiants admin codés en dur (pas de table admin nécessaire)
-    private static final String ADMIN_EMAIL    = "admin@nutrifit.com";
+    private static final String ADMIN_EMAIL = "admin@nutrifit.com";
     private static final String ADMIN_PASSWORD = "Admin2024!";
 
     private final ProfessionnelRepository proRepository;
+    private final EmailService emailService;
 
-    public AdminController(ProfessionnelRepository proRepository) {
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    public AdminController(ProfessionnelRepository proRepository,
+            EmailService emailService) {
         this.proRepository = proRepository;
+        this.emailService = emailService;
     }
 
     private ResponseEntity<Map<String, String>> erreur(HttpStatus s, String msg) {
@@ -41,12 +55,12 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  CONNEXION ADMIN
+    // CONNEXION ADMIN
     // ----------------------------------------------------------------
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> req,
-                                   HttpSession session) {
+            HttpSession session) {
         String email = req.get("email");
         String password = req.get("password");
 
@@ -65,7 +79,7 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  LISTE DES PROFESSIONNELS EN ATTENTE
+    // LISTE DES PROFESSIONNELS EN ATTENTE
     // ----------------------------------------------------------------
 
     @GetMapping("/professionnels/pending")
@@ -83,7 +97,7 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  LISTE DE TOUS LES PROFESSIONNELS
+    // LISTE DE TOUS LES PROFESSIONNELS
     // ----------------------------------------------------------------
 
     @GetMapping("/professionnels")
@@ -92,7 +106,9 @@ public class AdminController {
             return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
         }
 
+        // N'afficher que les professionnels déjà acceptés (actif = true)
         List<Map<String, Object>> list = proRepository.findAll().stream()
+                .filter(Professionnel::getActif)
                 .map(this::toMap)
                 .collect(Collectors.toList());
 
@@ -100,12 +116,12 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  ACTIVER UN PROFESSIONNEL
+    // ACTIVER UN PROFESSIONNEL
     // ----------------------------------------------------------------
 
     @PostMapping("/professionnels/{id}/activer")
     public ResponseEntity<?> activer(@PathVariable Integer id,
-                                     HttpSession session) {
+            HttpSession session) {
         if (session.getAttribute("admin") == null) {
             return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
         }
@@ -118,18 +134,25 @@ public class AdminController {
         pro.setActif(true);
         proRepository.save(pro);
 
+        // Notifier le professionnel par email
+        try {
+            emailService.envoyerEmailActivationPro(
+                    pro.getEmail(), pro.getPrenom(), pro.getNom());
+        } catch (Exception e) {
+            log.error("Échec envoi email activation pro {} : {}", pro.getEmail(), e.getMessage());
+        }
+
         return ResponseEntity.ok(Map.of(
-                "message", pro.getPrenom() + " " + pro.getNom() + " a été activé avec succès."
-        ));
+                "message", pro.getPrenom() + " " + pro.getNom() + " a été activé avec succès."));
     }
 
     // ----------------------------------------------------------------
-    //  TÉLÉCHARGER / VISUALISER LE CV D'UN PROFESSIONNEL
+    // TÉLÉCHARGER / VISUALISER LE CV D'UN PROFESSIONNEL
     // ----------------------------------------------------------------
 
     @GetMapping("/professionnels/{id}/cv")
     public ResponseEntity<?> getCv(@PathVariable Integer id,
-                                   HttpSession session) {
+            HttpSession session) {
         if (session.getAttribute("admin") == null) {
             return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
         }
@@ -174,12 +197,13 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  REJETER / SUPPRIMER UN PROFESSIONNEL
+    // REJETER / SUPPRIMER UN PROFESSIONNEL
     // ----------------------------------------------------------------
 
     @DeleteMapping("/professionnels/{id}")
+    @Transactional
     public ResponseEntity<?> rejeter(@PathVariable Integer id,
-                                     HttpSession session) {
+            HttpSession session) {
         if (session.getAttribute("admin") == null) {
             return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
         }
@@ -189,12 +213,59 @@ public class AdminController {
             return erreur(HttpStatus.NOT_FOUND, "Professionnel introuvable.");
         }
 
+        // 1. Supprimer les repas des plans nutritionnels de ce pro
+        entityManager.createNativeQuery(
+                "DELETE pr FROM plan_repas pr " +
+                        "INNER JOIN plan_nutritionnel pn ON pr.plan_id = pn.id " +
+                        "WHERE pn.nutritionniste_id = :id")
+                .setParameter("id", id).executeUpdate();
+
+        // 2. Supprimer les plans nutritionnels de ce pro
+        entityManager.createNativeQuery(
+                "DELETE FROM plan_nutritionnel WHERE nutritionniste_id = :id")
+                .setParameter("id", id).executeUpdate();
+
+        // 3. Supprimer les plats créés par ce pro
+        entityManager.createNativeQuery(
+                "DELETE pa FROM plat_aliment pa " +
+                        "INNER JOIN plat p ON pa.plat_id = p.id " +
+                        "WHERE p.createur_id = :id")
+                .setParameter("id", id).executeUpdate();
+
+        entityManager.createNativeQuery(
+                "DELETE pi FROM plat_image pi " +
+                        "INNER JOIN plat p ON pi.plat_id = p.id " +
+                        "WHERE p.createur_id = :id")
+                .setParameter("id", id).executeUpdate();
+
+        entityManager.createNativeQuery(
+                "DELETE FROM plat WHERE createur_id = :id")
+                .setParameter("id", id).executeUpdate();
+
+        // 4. Supprimer les séances créées par ce pro (détacher exercices d'abord)
+        entityManager.createNativeQuery(
+                "DELETE se FROM seance_exercice se " +
+                        "INNER JOIN seance s ON se.seance_id = s.id " +
+                        "WHERE s.professionnel_id = :id")
+                .setParameter("id", id).executeUpdate();
+
+        entityManager.createNativeQuery(
+                "DELETE FROM seance WHERE professionnel_id = :id")
+                .setParameter("id", id).executeUpdate();
+
+        // 5. Supprimer les liens de suivi
+        entityManager.createNativeQuery(
+                "DELETE FROM suivi_client WHERE professionnel_id = :id")
+                .setParameter("id", id).executeUpdate();
+
+        // 6. Supprimer le professionnel
         proRepository.delete(pro);
-        return ResponseEntity.ok(Map.of("message", "Compte rejeté et supprimé."));
+
+        return ResponseEntity.ok(Map.of("message", "Compte supprimé avec toutes ses données."));
     }
 
     // ----------------------------------------------------------------
-    //  HELPER
+    // HELPER
     // ----------------------------------------------------------------
 
     private Map<String, Object> toMap(Professionnel p) {
@@ -204,6 +275,7 @@ public class AdminController {
         map.put("prenom", p.getPrenom());
         map.put("email", p.getEmail());
         map.put("type", p.getType());
+        map.put("sexe", p.getSexe());
         map.put("numeroProfessionnel", p.getNumeroProfessionnel());
         map.put("actif", p.getActif());
         map.put("dateCreation", p.getDateCreation());

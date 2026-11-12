@@ -50,9 +50,9 @@ public class ProController {
     private String appUrl;
 
     public ProController(ProfessionnelRepository proRepository,
-                         ClientRepository clientRepository,
-                         EmailService emailService,
-                         HistoriqueService historiqueService) {
+            ClientRepository clientRepository,
+            EmailService emailService,
+            HistoriqueService historiqueService) {
         this.proRepository = proRepository;
         this.clientRepository = clientRepository;
         this.emailService = emailService;
@@ -60,12 +60,12 @@ public class ProController {
     }
 
     // ----------------------------------------------------------------
-    //  VALIDATION HELPERS
+    // VALIDATION HELPERS
     // ----------------------------------------------------------------
 
     private boolean emailValide(String email) {
         return email != null &&
-               Pattern.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", email);
+                Pattern.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", email);
     }
 
     private boolean motDePasseValide(String mdp) {
@@ -87,18 +87,19 @@ public class ProController {
     }
 
     // ----------------------------------------------------------------
-    //  US26 : INSCRIPTION DU PROFESSIONNEL
+    // US26 : INSCRIPTION DU PROFESSIONNEL
     // ----------------------------------------------------------------
 
     @PostMapping(value = "/register", consumes = "multipart/form-data")
     public ResponseEntity<?> register(
-            @RequestParam("nom")        String nom,
-            @RequestParam("prenom")     String prenom,
-            @RequestParam("email")      String email,
+            @RequestParam("nom") String nom,
+            @RequestParam("prenom") String prenom,
+            @RequestParam("email") String email,
             @RequestParam("motDePasse") String motDePasse,
-            @RequestParam("numTel")     String numTel,
-            @RequestParam("type")       String type,
-            @RequestParam("cv")         MultipartFile cv) {
+            @RequestParam("numTel") String numTel,
+            @RequestParam("type") String type,
+            @RequestParam("sexe") String sexe,
+            @RequestParam("cv") MultipartFile cv) {
 
         // --- Validations ---
         if (nom == null || nom.isBlank() || prenom == null || prenom.isBlank()) {
@@ -112,7 +113,7 @@ public class ProController {
         if (!motDePasseValide(motDePasse)) {
             return erreur(HttpStatus.BAD_REQUEST,
                     "Le mot de passe doit contenir 8 à 12 caractères, " +
-                    "une majuscule, une minuscule, un chiffre et un symbole.");
+                            "une majuscule, une minuscule, un chiffre et un symbole.");
         }
 
         if (numTel == null || !numTel.matches("[0-9]{8}")) {
@@ -123,6 +124,13 @@ public class ProController {
         if (type == null || (!type.equals("nutritionniste") && !type.equals("coach"))) {
             return erreur(HttpStatus.BAD_REQUEST,
                     "Le type doit être 'nutritionniste' ou 'coach'.");
+        }
+
+        // Validation sexe
+        if (sexe == null || sexe.isBlank() ||
+                (!sexe.equalsIgnoreCase("HOMME") && !sexe.equalsIgnoreCase("FEMME"))) {
+            return erreur(HttpStatus.BAD_REQUEST,
+                    "Veuillez choisir votre sexe (HOMME ou FEMME).");
         }
 
         // Validation du CV PDF
@@ -136,7 +144,7 @@ public class ProController {
                     "Le CV doit être au format PDF.");
         }
 
-        if (cv.getSize() > 5 * 1024 * 1024) {   // 5 Mo max
+        if (cv.getSize() > 5 * 1024 * 1024) { // 5 Mo max
             return erreur(HttpStatus.BAD_REQUEST,
                     "Le CV ne doit pas dépasser 5 Mo.");
         }
@@ -177,8 +185,9 @@ public class ProController {
         pro.setMotDePasse(passwordEncoder.encode(motDePasse));
         pro.setNumTel(numTel);
         pro.setType(type);
-        pro.setNumeroProfessionnel(nomFichierCv);   // stocke le nom du fichier CV
-        pro.setActif(false);                         // activé après validation admin
+        pro.setSexe(sexe.toUpperCase());
+        pro.setNumeroProfessionnel(nomFichierCv); // stocke le nom du fichier CV
+        pro.setActif(false); // activé après validation admin
         pro.setDateCreation(LocalDateTime.now());
 
         proRepository.save(pro);
@@ -186,17 +195,16 @@ public class ProController {
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "message", "Compte créé avec succès. Votre compte sera activé après validation.",
                 "email", emailNormalise,
-                "actif", false
-        ));
+                "actif", false));
     }
 
     // ----------------------------------------------------------------
-    //  US26 : CONNEXION DU PROFESSIONNEL
+    // US26 : CONNEXION DU PROFESSIONNEL
     // ----------------------------------------------------------------
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> request,
-                                   HttpSession session) {
+            HttpSession session) {
 
         String email = request.get("email");
         String motDePasse = request.get("motDePasse");
@@ -230,12 +238,13 @@ public class ProController {
         body.put("prenom", pro.getPrenom());
         body.put("email", pro.getEmail());
         body.put("type", pro.getType());
+        body.put("sexe", pro.getSexe());
         body.put("actif", true);
         return ResponseEntity.ok(body);
     }
 
     // ----------------------------------------------------------------
-    //  US26 : DÉCONNEXION
+    // US26 : DÉCONNEXION
     // ----------------------------------------------------------------
 
     @PostMapping("/logout")
@@ -245,7 +254,7 @@ public class ProController {
     }
 
     // ----------------------------------------------------------------
-    //  US26 : MOT DE PASSE OUBLIÉ
+    // US26 : MOT DE PASSE OUBLIÉ
     // ----------------------------------------------------------------
 
     @PostMapping("/forgot-password")
@@ -278,12 +287,11 @@ public class ProController {
         }
 
         return ResponseEntity.ok(Map.of(
-                "message", "Un lien de réinitialisation a été envoyé à " + emailNormalise + "."
-        ));
+                "message", "Un lien de réinitialisation a été envoyé à " + emailNormalise + "."));
     }
 
     // ----------------------------------------------------------------
-    //  US26 : RÉINITIALISATION DU MOT DE PASSE
+    // US26 : RÉINITIALISATION DU MOT DE PASSE
     // ----------------------------------------------------------------
 
     @PostMapping("/reset-password")
@@ -299,7 +307,7 @@ public class ProController {
         if (!motDePasseValide(nouveauMotDePasse)) {
             return erreur(HttpStatus.BAD_REQUEST,
                     "Le mot de passe doit contenir 8 à 12 caractères, " +
-                    "une majuscule, une minuscule, un chiffre et un symbole.");
+                            "une majuscule, une minuscule, un chiffre et un symbole.");
         }
 
         Professionnel pro = proRepository.findByResetToken(token).orElse(null);
@@ -309,7 +317,7 @@ public class ProController {
         }
 
         if (pro.getResetTokenExpiration() != null &&
-            pro.getResetTokenExpiration().isBefore(LocalDateTime.now())) {
+                pro.getResetTokenExpiration().isBefore(LocalDateTime.now())) {
             return erreur(HttpStatus.GONE, "Le token a expiré.");
         }
 
@@ -319,12 +327,11 @@ public class ProController {
         proRepository.save(pro);
 
         return ResponseEntity.ok(Map.of(
-                "message", "Mot de passe réinitialisé avec succès."
-        ));
+                "message", "Mot de passe réinitialisé avec succès."));
     }
 
     // ----------------------------------------------------------------
-    //  US27 : LISTE DES CLIENTS DU PROFESSIONNEL
+    // US27 : LISTE DES CLIENTS DU PROFESSIONNEL
     // ----------------------------------------------------------------
 
     @GetMapping("/clients")
@@ -335,7 +342,8 @@ public class ProController {
             return erreur(HttpStatus.UNAUTHORIZED, "Veuillez vous connecter.");
         }
 
-        // Pour l'instant retourne tous les clients (à filtrer par relation pro↔client à Sprint 3)
+        // Pour l'instant retourne tous les clients (à filtrer par relation pro↔client à
+        // Sprint 3)
         List<Map<String, Object>> result = clientRepository.findAll().stream()
                 .map(c -> {
                     Map<String, Object> map = new HashMap<>();
@@ -356,12 +364,12 @@ public class ProController {
     }
 
     // ----------------------------------------------------------------
-    //  US29 : DONNÉES D'UN CLIENT SPÉCIFIQUE
+    // US29 : DONNÉES D'UN CLIENT SPÉCIFIQUE
     // ----------------------------------------------------------------
 
     @GetMapping("/clients/{clientId}")
     public ResponseEntity<?> getClient(@PathVariable Integer clientId,
-                                       HttpSession session) {
+            HttpSession session) {
 
         Integer proId = (Integer) session.getAttribute("proId");
         if (proId == null) {
@@ -388,7 +396,7 @@ public class ProController {
     }
 
     // ----------------------------------------------------------------
-    //  US29 : HISTORIQUE DU POIDS — données réelles
+    // US29 : HISTORIQUE DU POIDS — données réelles
     // ----------------------------------------------------------------
 
     /**
@@ -398,8 +406,8 @@ public class ProController {
      */
     @GetMapping("/clients/{clientId}/poids")
     public ResponseEntity<?> getPoidsHistorique(@PathVariable Integer clientId,
-                                                 @RequestParam(defaultValue = "30") int jours,
-                                                 HttpSession session) {
+            @RequestParam(defaultValue = "30") int jours,
+            HttpSession session) {
 
         Integer proId = (Integer) session.getAttribute("proId");
         if (proId == null) {
@@ -421,13 +429,13 @@ public class ProController {
                 "prenom", client.getPrenom(),
                 "poidsActuel", client.getPoids(),
                 "objectif", client.getObjectif() != null
-                        ? client.getObjectif().name() : null,
-                "historique", historique
-        ));
+                        ? client.getObjectif().name()
+                        : null,
+                "historique", historique));
     }
 
     // ----------------------------------------------------------------
-    //  US29 : HISTORIQUE DES OBJECTIFS
+    // US29 : HISTORIQUE DES OBJECTIFS
     // ----------------------------------------------------------------
 
     /**
@@ -436,7 +444,7 @@ public class ProController {
      */
     @GetMapping("/clients/{clientId}/objectifs")
     public ResponseEntity<?> getObjectifHistorique(@PathVariable Integer clientId,
-                                                    HttpSession session) {
+            HttpSession session) {
 
         Integer proId = (Integer) session.getAttribute("proId");
         if (proId == null) {
@@ -452,12 +460,11 @@ public class ProController {
                 "clientId", clientId,
                 "nom", client.getNom(),
                 "prenom", client.getPrenom(),
-                "historique", historiqueService.getHistoriqueObjectif(clientId)
-        ));
+                "historique", historiqueService.getHistoriqueObjectif(clientId)));
     }
 
     // ----------------------------------------------------------------
-    //  US29 : STATISTIQUES COMPLÈTES D'UN CLIENT
+    // US29 : STATISTIQUES COMPLÈTES D'UN CLIENT
     // ----------------------------------------------------------------
 
     /**
@@ -467,7 +474,7 @@ public class ProController {
      */
     @GetMapping("/clients/{clientId}/statistiques")
     public ResponseEntity<?> getStatistiques(@PathVariable Integer clientId,
-                                              HttpSession session) {
+            HttpSession session) {
 
         Integer proId = (Integer) session.getAttribute("proId");
         if (proId == null) {

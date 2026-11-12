@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/api';
 
 const NIVEAU_LABELS = {
@@ -39,6 +39,8 @@ const exResume = (ex) => {
 export default function SeancesSportives() {
   const { clientId } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const readOnly = searchParams.get('view') === 'true';
 
   const [client, setClient] = useState(null);
   const [seances, setSeances] = useState([]);
@@ -176,7 +178,12 @@ export default function SeancesSportives() {
 
       <div className="page-header">
         <h1>Séances sportives — {client?.prenom} {client?.nom}</h1>
-        <button className="btn-primary seance-new-btn" onClick={openCreate}>+ Nouvelle séance</button>
+        {!readOnly && (
+          <button className="btn-primary seance-new-btn" onClick={openCreate}>+ Nouvelle séance</button>
+        )}
+        {readOnly && (
+          <span className="readonly-badge">👁️ Lecture seule</span>
+        )}
       </div>
 
       {client && (
@@ -283,8 +290,12 @@ export default function SeancesSportives() {
                   </div>
                 </div>
                 <div className="seance-actions">
-                  <button className="btn-edit" onClick={() => openEdit(seance)}>Modifier</button>
-                  <button className="btn-delete" onClick={() => handleDelete(seance.id)}>Supprimer</button>
+                  {!readOnly && (
+                    <>
+                      <button className="btn-edit" onClick={() => openEdit(seance)}>Modifier</button>
+                      <button className="btn-delete" onClick={() => handleDelete(seance.id)}>Supprimer</button>
+                    </>
+                  )}
                 </div>
               </div>
 

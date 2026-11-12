@@ -99,19 +99,35 @@ export default function MesClients() {
                   </span>
                 </div>
                 <div className="client-actions">
+                  {/* Nutritionniste : modifie le plan, voit les séances */}
                   {proType === 'nutritionniste' && (
-                    <button className="client-action-btn"
-                      onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/plan`); }}
-                      title="Plan nutritionnel">
-                      🍽️ Plan
-                    </button>
+                    <>
+                      <button className="client-action-btn"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/plan`); }}
+                        title="Plan nutritionnel">
+                        🍽️ Plan
+                      </button>
+                      <button className="client-action-btn"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/seances?view=true`); }}
+                        title="Voir les séances sportives">
+                        👁️ Séances
+                      </button>
+                    </>
                   )}
+                  {/* Coach : modifie les séances, voit le plan */}
                   {proType === 'coach' && (
-                    <button className="client-action-btn"
-                      onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/seances`); }}
-                      title="Séances sportives">
-                      🏋️ Séances
-                    </button>
+                    <>
+                      <button className="client-action-btn"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/seances`); }}
+                        title="Séances sportives">
+                        🏋️ Séances
+                      </button>
+                      <button className="client-action-btn"
+                        onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}/plan?view=true`); }}
+                        title="Voir le plan nutritionnel">
+                        👁️ Plan
+                      </button>
+                    </>
                   )}
                   <span className="client-arrow">›</span>
                 </div>

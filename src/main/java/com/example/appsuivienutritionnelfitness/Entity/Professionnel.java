@@ -34,6 +34,10 @@ public class Professionnel {
     @Column(nullable = false, length = 30)
     private String type;
 
+    /** HOMME ou FEMME */
+    @Column(length = 10)
+    private String sexe;
+
     /** Nom du fichier CV PDF stocké dans uploads/cv/ */
     @Column(name = "numero_professionnel", length = 255)
     private String numeroProfessionnel;
@@ -53,45 +57,109 @@ public class Professionnel {
     private LocalDateTime resetTokenExpiration;
 
     // ----------------------------------------------------------------
-    //  Getters / Setters
+    // Getters / Setters
     // ----------------------------------------------------------------
 
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
+    public Integer getId() {
+        return id;
+    }
 
-    public String getNom() { return nom; }
-    public void setNom(String nom) { this.nom = nom; }
+    public void setId(Integer id) {
+        this.id = id;
+    }
 
-    public String getPrenom() { return prenom; }
-    public void setPrenom(String prenom) { this.prenom = prenom; }
+    public String getNom() {
+        return nom;
+    }
 
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public void setNom(String nom) {
+        this.nom = nom;
+    }
 
-    public String getMotDePasse() { return motDePasse; }
-    public void setMotDePasse(String motDePasse) { this.motDePasse = motDePasse; }
+    public String getPrenom() {
+        return prenom;
+    }
 
-    public String getNumTel() { return numTel; }
-    public void setNumTel(String numTel) { this.numTel = numTel; }
+    public void setPrenom(String prenom) {
+        this.prenom = prenom;
+    }
 
-    public String getType() { return type; }
-    public void setType(String type) { this.type = type; }
+    public String getEmail() {
+        return email;
+    }
 
-    public String getNumeroProfessionnel() { return numeroProfessionnel; }
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getMotDePasse() {
+        return motDePasse;
+    }
+
+    public void setMotDePasse(String motDePasse) {
+        this.motDePasse = motDePasse;
+    }
+
+    public String getNumTel() {
+        return numTel;
+    }
+
+    public void setNumTel(String numTel) {
+        this.numTel = numTel;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
+    }
+
+    public String getSexe() {
+        return sexe;
+    }
+
+    public void setSexe(String sexe) {
+        this.sexe = sexe;
+    }
+
+    public String getNumeroProfessionnel() {
+        return numeroProfessionnel;
+    }
+
     public void setNumeroProfessionnel(String numeroProfessionnel) {
         this.numeroProfessionnel = numeroProfessionnel;
     }
 
-    public Boolean getActif() { return actif; }
-    public void setActif(Boolean actif) { this.actif = actif; }
+    public Boolean getActif() {
+        return actif;
+    }
 
-    public LocalDateTime getDateCreation() { return dateCreation; }
-    public void setDateCreation(LocalDateTime dateCreation) { this.dateCreation = dateCreation; }
+    public void setActif(Boolean actif) {
+        this.actif = actif;
+    }
 
-    public String getResetToken() { return resetToken; }
-    public void setResetToken(String resetToken) { this.resetToken = resetToken; }
+    public LocalDateTime getDateCreation() {
+        return dateCreation;
+    }
 
-    public LocalDateTime getResetTokenExpiration() { return resetTokenExpiration; }
+    public void setDateCreation(LocalDateTime dateCreation) {
+        this.dateCreation = dateCreation;
+    }
+
+    public String getResetToken() {
+        return resetToken;
+    }
+
+    public void setResetToken(String resetToken) {
+        this.resetToken = resetToken;
+    }
+
+    public LocalDateTime getResetTokenExpiration() {
+        return resetTokenExpiration;
+    }
+
     public void setResetTokenExpiration(LocalDateTime resetTokenExpiration) {
         this.resetTokenExpiration = resetTokenExpiration;
     }

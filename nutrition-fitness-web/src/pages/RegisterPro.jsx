@@ -26,7 +26,7 @@ function validerChamp(nom, valeur) {
       return '';
     case 'motDePasse':
       if (!valeur) return 'Le mot de passe est obligatoire.';
-      if (valeur.length < 8)  return 'Le mot de passe doit contenir au moins 8 caractères.';
+      if (valeur.length < 8) return 'Le mot de passe doit contenir au moins 8 caractères.';
       if (valeur.length > 12) return 'Le mot de passe ne doit pas dépasser 12 caractères.';
       if (!/[A-Z]/.test(valeur)) return 'Ajoutez au moins une lettre majuscule.';
       if (!/[a-z]/.test(valeur)) return 'Ajoutez au moins une lettre minuscule.';
@@ -55,21 +55,21 @@ function FieldError({ message }) {
 export default function RegisterPro() {
   const [form, setForm] = useState({
     nom: '', prenom: '', email: '', motDePasse: '', numTel: '',
-    type: 'nutritionniste',
+    type: 'nutritionniste', sexe: '',
   });
 
   /* touched : garde en mémoire les champs que l'utilisateur a quittés */
   const [touched, setTouched] = useState({});
   const [fieldErrors, setFieldErrors] = useState({});
 
-  const [cv, setCv]       = useState(null);
+  const [cv, setCv] = useState(null);
   const [cvNom, setCvNom] = useState('');
   const [cvError, setCvError] = useState('');
   const [cvTouched, setCvTouched] = useState(false);
 
   const [globalError, setGlobalError] = useState('');
-  const [success, setSuccess]         = useState('');
-  const [loading, setLoading]         = useState(false);
+  const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false);
 
   /* ── Changement d'un champ texte ─────────────────────────────────── */
   const handleChange = e => {
@@ -140,20 +140,26 @@ export default function RegisterPro() {
     if (!cv) erreurCv = 'Veuillez insérer votre CV (PDF).';
     setCvError(erreurCv);
 
-    // Si au moins une erreur → arrêt
-    const aDesErreurs = tousLesChamps.some(c => nouvellesErreurs[c]) || erreurCv;
-    if (aDesErreurs) return;
+    // Vérifier sexe
+    const erreurSexe = !form.sexe ? 'Veuillez choisir votre sexe.' : '';
 
+    // Si au moins une erreur → arrêt
+    const aDesErreurs = tousLesChamps.some(c => nouvellesErreurs[c]) || erreurCv || erreurSexe;
+    if (aDesErreurs) {
+      if (erreurSexe) setGlobalError(erreurSexe);
+      return;
+    }
     setLoading(true);
     try {
       const data = new FormData();
-      data.append('nom',        form.nom);
-      data.append('prenom',     form.prenom);
-      data.append('email',      form.email);
+      data.append('nom', form.nom);
+      data.append('prenom', form.prenom);
+      data.append('email', form.email);
       data.append('motDePasse', form.motDePasse);
-      data.append('numTel',     form.numTel);
-      data.append('type',       form.type);
-      data.append('cv',         cv);
+      data.append('numTel', form.numTel);
+      data.append('type', form.type);
+      data.append('sexe', form.sexe);
+      data.append('cv', cv);
 
       await api.post('/api/pro/register', data, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -183,7 +189,7 @@ export default function RegisterPro() {
         <p className="subtitle">Nutritionniste ou coach sportif</p>
 
         {globalError && <div className="alert alert-error">{globalError}</div>}
-        {success     && <div className="alert alert-success">{success}</div>}
+        {success && <div className="alert alert-success">{success}</div>}
 
         {!success && (
           <form onSubmit={handleSubmit} noValidate>
@@ -264,6 +270,16 @@ export default function RegisterPro() {
               <FieldError message={touched.numTel && fieldErrors.numTel} />
             </div>
 
+            {/* Sexe */}
+            <div className="form-group">
+              <label>Sexe <span style={{ color: 'red' }}>*</span></label>
+              <select name="sexe" value={form.sexe} onChange={handleChange}>
+                <option value="">— Choisir —</option>
+                <option value="HOMME">Homme</option>
+                <option value="FEMME">Femme</option>
+              </select>
+            </div>
+
             {/* Type de professionnel */}
             <div className="form-group">
               <label>Type de professionnel <span style={{ color: 'red' }}>*</span></label>
@@ -287,15 +303,15 @@ export default function RegisterPro() {
                 <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor"
                   strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                  <polyline points="17 8 12 3 7 8"/>
-                  <line x1="12" y1="3" x2="12" y2="15"/>
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
                 {cvNom
                   ? <span className="cv-filename">{cvNom}</span>
-                  : <span>Cliquer pour sélectionner un PDF<br/>
-                      <small>Taille max : 5 Mo</small>
-                    </span>
+                  : <span>Cliquer pour sélectionner un PDF<br />
+                    <small>Taille max : 5 Mo</small>
+                  </span>
                 }
               </label>
               <input
