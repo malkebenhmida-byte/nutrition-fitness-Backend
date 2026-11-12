@@ -3,10 +3,6 @@ package com.example.appsuivienutritionnelfitness.Entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
-/**
- * Entité représentant un professionnel (nutritionniste ou coach sportif).
- * US26 — Sprint 2
- */
 @Entity
 @Table(name = "professionnel")
 public class Professionnel {
