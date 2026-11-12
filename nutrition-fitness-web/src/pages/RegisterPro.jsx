@@ -186,7 +186,7 @@ export default function RegisterPro() {
         {success     && <div className="alert alert-success">{success}</div>}
 
         {!success && (
-          <form onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleSubmit} noValidate autoComplete="off">
 
             {/* Nom + Prénom */}
             <div className="form-row">
@@ -224,6 +224,7 @@ export default function RegisterPro() {
               <input
                 type="email"
                 name="email"
+                autoComplete="off"
                 value={form.email}
                 onChange={handleChange}
                 onBlur={handleBlur}
@@ -239,6 +240,7 @@ export default function RegisterPro() {
               <label>Mot de passe <span style={{ color: 'red' }}>*</span></label>
               <PasswordInput
                 name="motDePasse"
+                autoComplete="new-password"
                 value={form.motDePasse}
                 onChange={handleChange}
                 onBlur={handleBlur}

@@ -34,16 +34,18 @@ export default function AdminLogin() {
 
         {error && <div className="alert alert-error">{error}</div>}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} autoComplete="off" name="admin-login-form">
           <div className="form-group">
             <label>Email</label>
-            <input type="email" value={form.email}
+            <input type="email" name="admin-email" autoComplete="off"
+              value={form.email}
               onChange={e => setForm({ ...form, email: e.target.value })}
               placeholder="admin@nutrifit.com" required />
           </div>
           <div className="form-group">
             <label>Mot de passe</label>
-            <input type="password" value={form.password}
+            <input type="password" name="admin-password" autoComplete="off"
+              value={form.password}
               onChange={e => setForm({ ...form, password: e.target.value })}
               placeholder="••••••••" required />
           </div>

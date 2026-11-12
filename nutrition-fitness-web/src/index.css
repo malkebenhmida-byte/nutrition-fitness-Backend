@@ -1712,3 +1712,112 @@ body {
   color: #374151;
   font-weight: 600;
 }
+
+/* ===== Filtres pros (admin — tous les pros) ===== */
+.pro-filters {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.pro-search-input {
+  padding: 9px 14px;
+  border: 1.5px solid #e5e0d8;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  background: #fff;
+  flex: 1;
+  min-width: 200px;
+  max-width: 320px;
+}
+
+.pro-search-input:focus {
+  outline: none;
+  border-color: #7bc142;
+  box-shadow: 0 0 0 3px rgba(123, 193, 66, 0.15);
+}
+
+.pro-type-select {
+  padding: 9px 14px;
+  border: 1.5px solid #e5e0d8;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+}
+
+.pro-type-select:focus {
+  outline: none;
+  border-color: #7bc142;
+}
+
+/* ===== Bouton En attente ===== */
+.btn-attente {
+  padding: 6px 14px;
+  background: #fef9c3;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.btn-attente:hover {
+  background: #fde68a;
+}
+
+/* ===== Badge statut rejeté ===== */
+.status-rejete {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* ===== Modale de décision ===== */
+.decision-modal {
+  background: #fff;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  overflow: hidden;
+}
+
+.decision-modal-body {
+  padding: 20px;
+}
+
+.decision-modal-body textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid #e5e0d8;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  background: #fafaf8;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.decision-modal-body textarea:focus {
+  outline: none;
+  border-color: #7bc142;
+  box-shadow: 0 0 0 3px rgba(123, 193, 66, 0.15);
+}
+
+.decision-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.decision-modal-actions .btn-accept,
+.decision-modal-actions .btn-attente,
+.decision-modal-actions .btn-reject {
+  padding: 9px 18px;
+  font-size: 0.9rem;
+}

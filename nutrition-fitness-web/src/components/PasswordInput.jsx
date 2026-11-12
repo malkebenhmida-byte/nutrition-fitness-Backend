@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export default function PasswordInput({ name, value, onChange, placeholder }) {
+export default function PasswordInput({ name, value, onChange, placeholder, autoComplete }) {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -11,6 +11,7 @@ export default function PasswordInput({ name, value, onChange, placeholder }) {
         value={value}
         onChange={onChange}
         placeholder={placeholder}
+        autoComplete={autoComplete || 'off'}
         style={{ paddingRight: '40px', width: '100%' }}
         required
       />

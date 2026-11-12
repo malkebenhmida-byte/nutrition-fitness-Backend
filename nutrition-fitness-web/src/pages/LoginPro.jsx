@@ -69,16 +69,18 @@ export default function LoginPro() {
 
         {error && <div className="alert alert-error">{error}</div>}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} autoComplete="off" name="pro-login-form">
           <div className="form-group">
             <label>Adresse e-mail</label>
-            <input type="email" name="email" value={form.email}
+            <input type="email" name="pro-email" autoComplete="off"
+              value={form.email}
               onChange={handleChange} placeholder="exemple@email.com" required />
           </div>
 
           <div className="form-group">
             <label>Mot de passe</label>
-            <PasswordInput name="motDePasse" value={form.motDePasse}
+            <PasswordInput name="motDePasse" autoComplete="off"
+              value={form.motDePasse}
               onChange={handleChange} placeholder="Votre mot de passe" />
           </div>
 
