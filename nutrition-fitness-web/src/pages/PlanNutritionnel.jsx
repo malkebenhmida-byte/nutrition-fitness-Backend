@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/api';
 
 const OBJECTIF_LABELS = {
@@ -28,10 +28,12 @@ const REPAS = [
 export default function PlanNutritionnel() {
   const { clientId } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const readOnly = searchParams.get('view') === 'true';
 
-  // Réservé au nutritionniste
+  // Un coach peut voir le plan en lecture seule, seul le nutritionniste peut modifier
   const proType = localStorage.getItem('proType');
-  if (proType && proType !== 'nutritionniste') {
+  if (proType && proType !== 'nutritionniste' && !readOnly) {
     return (
       <div className="page-container">
         <button className="btn-back" onClick={() => navigate('/dashboard')}>← Mes clients</button>
@@ -224,9 +226,13 @@ export default function PlanNutritionnel() {
 
       <div className="page-header">
         <h1>Plan nutritionnel — {client?.prenom} {client?.nom}</h1>
-        <button className="btn-primary plan-save-btn" onClick={handleSave} disabled={saving}>
-          {saving ? 'Enregistrement…' : '💾 Enregistrer'}
-        </button>
+        {!readOnly ? (
+          <button className="btn-primary plan-save-btn" onClick={handleSave} disabled={saving}>
+            {saving ? 'Enregistrement…' : '💾 Enregistrer'}
+          </button>
+        ) : (
+          <span className="readonly-badge">👁️ Lecture seule</span>
+        )}
       </div>
 
       {/* Profil client */}
@@ -263,8 +269,8 @@ export default function PlanNutritionnel() {
                   return (
                     <div
                       key={key}
-                      className={`plan-slot ${plat ? 'assigned' : 'empty'}`}
-                      onClick={() => setShowModal({ jour: jour.num, typeRepas: repas.type })}
+                      className={`plan-slot ${plat ? 'assigned' : 'empty'} ${readOnly ? 'readonly' : ''}`}
+                      onClick={() => !readOnly && setShowModal({ jour: jour.num, typeRepas: repas.type })}
                     >
                       <div className="plan-meal-label">{repas.icon} {repas.nom}</div>
 
@@ -277,17 +283,19 @@ export default function PlanNutritionnel() {
                             <span>🍞 {plat.gluc}g</span>
                             <span>🥑 {plat.lip}g</span>
                           </div>
-                          <button
-                            className="btn-remove-plat"
-                            title="Retirer ce repas"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleRemovePlat(jour.num, repas.type);
-                            }}
-                          >✕</button>
+                          {!readOnly && (
+                            <button
+                              className="btn-remove-plat"
+                              title="Retirer ce repas"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemovePlat(jour.num, repas.type);
+                              }}
+                            >✕</button>
+                          )}
                         </div>
                       ) : (
-                        <div className="plan-slot-empty">+ Ajouter</div>
+                        !readOnly && <div className="plan-slot-empty">+ Ajouter</div>
                       )}
                     </div>
                   );

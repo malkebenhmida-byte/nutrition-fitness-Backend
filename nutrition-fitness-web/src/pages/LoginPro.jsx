@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import api from '../api/api';
@@ -11,8 +11,16 @@ export default function LoginPro() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleChange = e =>
-    setForm({ ...form, [e.target.name]: e.target.value });
+  useEffect(() => {
+    setError('');
+    setForm({ email: '', motDePasse: '' });
+  }, []);
+
+  const handleChange = e => {
+    const { name, value } = e.target;
+    const key = name === 'pro-email' ? 'email' : name;
+    setForm({ ...form, [key]: value });
+  };
 
   /* ── Connexion classique ─────────────────────────────────────────── */
   const handleSubmit = async e => {
@@ -25,7 +33,7 @@ export default function LoginPro() {
         setError('Votre compte est en attente de validation par un administrateur.');
         return;
       }
-      localStorage.setItem('proType', res.data.type); // "nutritionniste" ou "coach"
+      localStorage.setItem('proType', res.data.type);
       localStorage.setItem('proName', `${res.data.prenom} ${res.data.nom}`);
       navigate('/dashboard');
     } catch (err) {
@@ -40,8 +48,9 @@ export default function LoginPro() {
     setError('');
     setLoading(true);
     try {
-      const res = await api.post('/api/auth/google', { idToken: credential });
-      // Si le compte est nouveau ou incomplet, proposer de compléter le profil
+      const res = await api.post('/api/pro/google', { idToken: credential });
+      localStorage.setItem('proType', res.data.type);
+      localStorage.setItem('proName', `${res.data.prenom} ${res.data.nom}`);
       navigate('/dashboard');
     } catch (err) {
       setError(
@@ -89,12 +98,10 @@ export default function LoginPro() {
           </button>
         </form>
 
-        {/* Séparateur */}
         <div className="divider">
           <span>ou</span>
         </div>
 
-        {/* Bouton Google officiel */}
         <div className="google-btn-wrapper">
           <GoogleLogin
             onSuccess={handleGoogleSuccess}
@@ -102,7 +109,6 @@ export default function LoginPro() {
             text="signin_with"
             shape="rectangular"
             logo_alignment="left"
-            width="100%"
             locale="fr"
           />
         </div>

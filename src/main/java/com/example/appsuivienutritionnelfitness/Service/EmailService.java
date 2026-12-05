@@ -131,4 +131,25 @@ public class EmailService {
                         + "— L'équipe NutriFit");
         mailSender.send(message);
     }
+
+    /**
+     * Notifie un professionnel que son compte a été validé par l'administrateur.
+     */
+    public void envoyerEmailActivationPro(String email, String prenom, String nom) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromAddress);
+        message.setTo(email);
+        message.setSubject("Votre compte NutriFit a été activé !");
+        message.setText(
+                "Bonjour " + prenom + " " + nom + ",\n\n"
+                        + "Bonne nouvelle ! Votre compte professionnel sur NutriFit "
+                        + "vient d'être validé par notre administrateur.\n\n"
+                        + "Vous pouvez maintenant vous connecter à votre espace :\n"
+                        + "http://localhost:5173/login\n\n"
+                        + "Identifiants : votre adresse email et le mot de passe "
+                        + "que vous avez choisi lors de votre inscription.\n\n"
+                        + "Bienvenue sur NutriFit !\n\n"
+                        + "— L'équipe NutriFit");
+        mailSender.send(message);
+    }
 }

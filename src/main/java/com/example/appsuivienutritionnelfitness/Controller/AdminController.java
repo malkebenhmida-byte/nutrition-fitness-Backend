@@ -1,9 +1,7 @@
 package com.example.appsuivienutritionnelfitness.Controller;
 
 import com.example.appsuivienutritionnelfitness.Entity.Professionnel;
-import com.example.appsuivienutritionnelfitness.Entity.Client;
 import com.example.appsuivienutritionnelfitness.Repository.ProfessionnelRepository;
-import com.example.appsuivienutritionnelfitness.Repository.ClientRepository;
 
 import jakarta.servlet.http.HttpSession;
 import org.springframework.core.io.Resource;
@@ -33,12 +31,9 @@ public class AdminController {
     private static final String ADMIN_PASSWORD = "Admin2024!";
 
     private final ProfessionnelRepository proRepository;
-    private final ClientRepository clientRepository;
 
-    public AdminController(ProfessionnelRepository proRepository,
-                           ClientRepository clientRepository) {
+    public AdminController(ProfessionnelRepository proRepository) {
         this.proRepository = proRepository;
-        this.clientRepository = clientRepository;
     }
 
     private ResponseEntity<Map<String, String>> erreur(HttpStatus s, String msg) {
@@ -129,26 +124,6 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  REJETER / SUPPRIMER UN PROFESSIONNEL
-    // ----------------------------------------------------------------
-
-    @DeleteMapping("/professionnels/{id}")
-    public ResponseEntity<?> rejeter(@PathVariable Integer id,
-                                     HttpSession session) {
-        if (session.getAttribute("admin") == null) {
-            return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
-        }
-
-        Professionnel pro = proRepository.findById(id).orElse(null);
-        if (pro == null) {
-            return erreur(HttpStatus.NOT_FOUND, "Professionnel introuvable.");
-        }
-
-        proRepository.delete(pro);
-        return ResponseEntity.ok(Map.of("message", "Compte rejeté et supprimé."));
-    }
-
-    // ----------------------------------------------------------------
     //  TÉLÉCHARGER / VISUALISER LE CV D'UN PROFESSIONNEL
     // ----------------------------------------------------------------
 
@@ -216,40 +191,6 @@ public class AdminController {
 
         proRepository.delete(pro);
         return ResponseEntity.ok(Map.of("message", "Compte rejeté et supprimé."));
-    }
-
-    // ----------------------------------------------------------------
-    //  LISTE DE TOUS LES CLIENTS
-    // ----------------------------------------------------------------
-
-    @GetMapping("/clients")
-    public ResponseEntity<?> getAllClients(HttpSession session) {
-        if (session.getAttribute("admin") == null) {
-            return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
-        }
-
-        List<Map<String, Object>> list = clientRepository.findAll().stream()
-                .map(c -> {
-                    Map<String, Object> map = new HashMap<>();
-                    map.put("id", c.getId());
-                    map.put("nom", c.getNom());
-                    map.put("prenom", c.getPrenom());
-                    map.put("email", c.getEmail());
-                    map.put("numTel", c.getNumTel());
-                    map.put("dateNaissance", c.getDateNaissance());
-                    map.put("age", c.getAge());
-                    map.put("sexe", c.getSexe() != null ? c.getSexe().name() : null);
-                    map.put("poids", c.getPoids());
-                    map.put("taille", c.getTaille());
-                    map.put("objectif", c.getObjectif() != null ? c.getObjectif().name() : null);
-                    map.put("dateCreation", c.getDateCreation());
-                    map.put("archive", c.getArchive());
-                    map.put("dateSuppression", c.getDateSuppression());
-                    return map;
-                })
-                .collect(Collectors.toList());
-
-        return ResponseEntity.ok(list);
     }
 
     // ----------------------------------------------------------------

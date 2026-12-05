@@ -15,6 +15,15 @@ export default function AdminDashboard() {
   const [error, setError] = useState('');
   const [cvModal, setCvModal] = useState(null);
 
+  // ── Pagination ──────────────────────────────────────────────────
+  const PAGE_SIZE = 10;
+  const [pagePro, setPagePro] = useState(1);
+  const [pageClient, setPageClient] = useState(1);
+
+  // Réinitialiser les pages quand on change d'onglet ou de filtre
+  useEffect(() => { setPagePro(1); setPageClient(1); }, [filter]);
+  useEffect(() => { setPagePro(1); }, [searchPro, typePro]);
+
   useEffect(() => {
     if (filter === 'clients') fetchClients();
     else fetchPros();
@@ -187,6 +196,28 @@ export default function AdminDashboard() {
           clients.length === 0 ? (
             <p className="empty-text">Aucun client enregistré.</p>
           ) : (
+            (() => {
+              const totalPagesC = Math.ceil(clients.length / PAGE_SIZE);
+              const debutC = (pageClient - 1) * PAGE_SIZE;
+              const finC = debutC + PAGE_SIZE;
+              const clientsPage = clients.slice(debutC, finC);
+              return (
+            <>
+            <div className="pagination-indicator">
+              <span>
+                {debutC + 1}–{Math.min(finC, clients.length)} sur{' '}
+                <strong>{clients.length}</strong> client{clients.length > 1 ? 's' : ''}
+              </span>
+              <div className="pagination-controls">
+                <button className="pagination-btn"
+                  onClick={() => setPageClient(p => Math.max(1, p - 1))}
+                  disabled={pageClient === 1}>‹</button>
+                <span className="pagination-pages">{pageClient} / {totalPagesC}</span>
+                <button className="pagination-btn"
+                  onClick={() => setPageClient(p => Math.min(totalPagesC, p + 1))}
+                  disabled={pageClient === totalPagesC}>›</button>
+              </div>
+            </div>
             <div className="admin-table-wrapper">
               <table className="admin-table">
                 <thead>
@@ -203,7 +234,7 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {clients.map(c => (
+                  {clientsPage.map(c => (
                     <tr key={c.id}>
                       <td>
                         <div className="pro-name">
@@ -234,41 +265,86 @@ export default function AdminDashboard() {
                 </tbody>
               </table>
             </div>
+            {totalPagesC > 1 && (
+              <div className="pagination-bottom">
+                <button className="pagination-btn"
+                  onClick={() => setPageClient(p => Math.max(1, p - 1))}
+                  disabled={pageClient === 1}>‹ Précédent</button>
+                <div className="pagination-dots">
+                  {Array.from({ length: totalPagesC }, (_, i) => i + 1).map(n => (
+                    <button key={n}
+                      className={`pagination-dot ${n === pageClient ? 'active' : ''}`}
+                      onClick={() => setPageClient(n)}>{n}</button>
+                  ))}
+                </div>
+                <button className="pagination-btn"
+                  onClick={() => setPageClient(p => Math.min(totalPagesC, p + 1))}
+                  disabled={pageClient === totalPagesC}>Suivant ›</button>
+              </div>
+            )}
+            </>
+              );
+            })()
           )
 
         ) : (
 
           /* ===== Tableau des professionnels ===== */
-          professionnels.filter(p => filter === 'pending' ? !p.actif : p.actif).length === 0 ? (
-            <p className="empty-text">
-              {filter === 'pending'
-                ? 'Aucun compte en attente de validation.'
-                : 'Aucun professionnel actif.'}
-            </p>
-          ) : (
-            <div className="admin-table-wrapper">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Nom</th>
-                    <th>Email</th>
-                    <th>Type</th>
-                    <th>CV</th>
-                    <th>Statut</th>
-                    {filter === 'pending' && <th>Actions</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {professionnels
-                    .filter(p => {
-                      if (filter === 'pending') return !p.actif;
-                      if (!p.actif) return false;
-                      if (typePro && p.type !== typePro) return false;
-                      if (searchPro && !`${p.prenom} ${p.nom}`.toLowerCase()
-                            .includes(searchPro.toLowerCase())) return false;
-                      return true;
-                    })
-                    .map(pro => (
+          (() => {
+            const prosFiltres = professionnels.filter(p => {
+              if (filter === 'pending') return !p.actif;
+              if (!p.actif) return false;
+              if (typePro && p.type !== typePro) return false;
+              if (searchPro && !`${p.prenom} ${p.nom}`.toLowerCase()
+                    .includes(searchPro.toLowerCase())) return false;
+              return true;
+            });
+            const totalPagesP = Math.ceil(prosFiltres.length / PAGE_SIZE);
+            const debutP = (pagePro - 1) * PAGE_SIZE;
+            const finP = debutP + PAGE_SIZE;
+            const prosPage = prosFiltres.slice(debutP, finP);
+
+            if (prosFiltres.length === 0) return (
+              <p className="empty-text">
+                {filter === 'pending'
+                  ? 'Aucun compte en attente de validation.'
+                  : 'Aucun professionnel actif.'}
+              </p>
+            );
+
+            return (
+              <>
+              <div className="pagination-indicator">
+                <span>
+                  {debutP + 1}–{Math.min(finP, prosFiltres.length)} sur{' '}
+                  <strong>{prosFiltres.length}</strong>{' '}
+                  professionnel{prosFiltres.length > 1 ? 's' : ''}
+                </span>
+                <div className="pagination-controls">
+                  <button className="pagination-btn"
+                    onClick={() => setPagePro(p => Math.max(1, p - 1))}
+                    disabled={pagePro === 1}>‹</button>
+                  <span className="pagination-pages">{pagePro} / {totalPagesP}</span>
+                  <button className="pagination-btn"
+                    onClick={() => setPagePro(p => Math.min(totalPagesP, p + 1))}
+                    disabled={pagePro === totalPagesP}>›</button>
+                </div>
+              </div>
+              <div className="admin-table-wrapper">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Nom</th>
+                      <th>Email</th>
+                      <th>Type</th>
+                      <th>CV</th>
+                      <th>Statut</th>
+                      {filter === 'pending' && <th>Actions</th>}
+                      {filter === 'all'     && <th>Actions</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {prosPage.map(pro => (
                       <tr key={pro.id}>
                         <td>
                           <div className="pro-name">
@@ -312,12 +388,39 @@ export default function AdminDashboard() {
                             </div>
                           </td>
                         )}
+                        {filter === 'all' && (
+                          <td>
+                            <button className="btn-reject"
+                              onClick={() => rejeter(pro.id, pro.nom, pro.prenom)}>
+                              🗑️ Supprimer
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     ))}
-                </tbody>
-              </table>
-            </div>
-          )
+                  </tbody>
+                </table>
+              </div>
+              {totalPagesP > 1 && (
+                <div className="pagination-bottom">
+                  <button className="pagination-btn"
+                    onClick={() => setPagePro(p => Math.max(1, p - 1))}
+                    disabled={pagePro === 1}>‹ Précédent</button>
+                  <div className="pagination-dots">
+                    {Array.from({ length: totalPagesP }, (_, i) => i + 1).map(n => (
+                      <button key={n}
+                        className={`pagination-dot ${n === pagePro ? 'active' : ''}`}
+                        onClick={() => setPagePro(n)}>{n}</button>
+                    ))}
+                  </div>
+                  <button className="pagination-btn"
+                    onClick={() => setPagePro(p => Math.min(totalPagesP, p + 1))}
+                    disabled={pagePro === totalPagesP}>Suivant ›</button>
+                </div>
+              )}
+              </>
+            );
+          })()
         )}
       </main>
     </div>

@@ -327,7 +327,7 @@ public class AuthController {
                         if (client == null) {
                                 // 3. Nouveau client Google : création du compte
                                 // (profil incomplet — l'app Android doit proposer
-                                //  la complétion via l'écran profil : nouveau=true)
+                                // la complétion via l'écran profil : nouveau=true)
                                 client = new Client();
                                 client.setNom(nomFamille != null ? nomFamille : "");
                                 client.setPrenom(prenom != null ? prenom : "");

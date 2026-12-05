@@ -1821,3 +1821,474 @@ body {
   padding: 9px 18px;
   font-size: 0.9rem;
 }
+
+/* ===== Bouton chat + badge non lus ===== */
+.chat-btn {
+  position: relative;
+  font-size: 1rem;
+  padding: 5px 10px;
+}
+
+.chat-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  line-height: 1;
+}
+
+/* ===== Panneau de chat (slide depuis la droite) ===== */
+.chat-panel {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 360px;
+  height: 500px;
+  background: #fff;
+  border-radius: 14px 14px 0 0;
+  box-shadow: -4px 0 24px rgba(0,0,0,0.15);
+  display: flex;
+  flex-direction: column;
+  z-index: 500;
+  border: 1.5px solid #e5e0d8;
+  border-bottom: none;
+  animation: slideUpChat 0.2s ease;
+}
+
+@keyframes slideUpChat {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* En-tête du chat */
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: #2d5a27;
+  border-radius: 14px 14px 0 0;
+  color: #fff;
+}
+
+.chat-header-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.chat-client-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.chat-client-sub {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.chat-close {
+  background: rgba(255,255,255,0.2);
+  border: none;
+  color: #fff;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+
+.chat-close:hover {
+  background: rgba(255,255,255,0.35);
+}
+
+/* Corps du chat */
+.chat-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #f9f9f9;
+}
+
+.chat-loading,
+.chat-empty {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.85rem;
+  margin: auto;
+}
+
+.chat-err {
+  text-align: center;
+  color: #dc2626;
+  font-size: 0.85rem;
+  margin: auto;
+}
+
+/* Bulles de message */
+.chat-bubble {
+  max-width: 78%;
+  display: flex;
+  flex-direction: column;
+}
+
+.bubble-pro {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.bubble-client {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.bubble-text {
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.bubble-pro .bubble-text {
+  background: #2d5a27;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.bubble-client .bubble-text {
+  background: #fff;
+  color: #1a1a1a;
+  border: 1px solid #e5e0d8;
+  border-bottom-left-radius: 4px;
+}
+
+.bubble-time {
+  font-size: 0.68rem;
+  color: #9ca3af;
+  margin-top: 3px;
+  padding: 0 4px;
+}
+
+/* Pied — zone de saisie */
+.chat-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid #e5e0d8;
+  background: #fff;
+}
+
+.chat-input {
+  flex: 1;
+  padding: 9px 14px;
+  border: 1.5px solid #e5e0d8;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  background: #fafaf8;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.chat-input:focus {
+  border-color: #7bc142;
+  background: #fff;
+}
+
+.chat-send {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #2d5a27;
+  color: #fff;
+  border: none;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.chat-send:hover:not(:disabled) {
+  background: #7bc142;
+}
+
+.chat-send:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Responsive : panneau plein écran sur mobile */
+@media (max-width: 480px) {
+  .chat-panel {
+    width: 100%;
+    height: 100vh;
+    border-radius: 0;
+  }
+}
+
+/* ===== Pagination — indicateur + contrôles ===== */
+.pagination-indicator {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 4px;
+  margin-bottom: 10px;
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+.pagination-indicator strong {
+  color: #2d5a27;
+  font-weight: 700;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagination-pages {
+  font-size: 0.82rem;
+  color: #374151;
+  font-weight: 600;
+  min-width: 48px;
+  text-align: center;
+}
+
+.pagination-btn {
+  padding: 6px 12px;
+  background: #fff;
+  border: 1.5px solid #e5e0d8;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #2d5a27;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: #f0f7eb;
+  border-color: #7bc142;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Barre de pagination bas de liste */
+.pagination-bottom {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 8px 0;
+}
+
+.pagination-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.pagination-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid #e5e0d8;
+  background: #fff;
+  color: #374151;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.pagination-dot:hover:not(.active) {
+  background: #f0f7eb;
+  border-color: #7bc142;
+  color: #2d5a27;
+}
+
+.pagination-dot.active {
+  background: #2d5a27;
+  border-color: #2d5a27;
+  color: #fff;
+}
+
+/* ===== Page Évolution — layout ===== */
+.evo-page {
+  max-width: 1100px;
+}
+
+.evo-kpi-row {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 28px;
+}
+
+@media (max-width: 768px) {
+  .evo-kpi-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ===== Section graphique ===== */
+.evo-section {
+  background: #fff;
+  border-radius: 14px;
+  border: 1.5px solid #e5e0d8;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+
+.evo-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.evo-section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0;
+}
+
+/* ===== Deux colonnes graphiques ===== */
+.evo-two-col {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.evo-two-col .evo-section {
+  margin-bottom: 0;
+}
+
+/* ===== Timeline objectifs ===== */
+.objectif-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 4px 8px;
+}
+
+.timeline-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  position: relative;
+  padding-bottom: 20px;
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #2d5a27;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px #2d5a27;
+  flex-shrink: 0;
+  margin-top: 3px;
+  z-index: 1;
+}
+
+.timeline-line {
+  position: absolute;
+  left: 6px;
+  top: 18px;
+  bottom: 0;
+  width: 2px;
+  background: #c5e0a8;
+}
+
+.timeline-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.timeline-date {
+  font-size: 0.82rem;
+  color: #6b7280;
+  min-width: 80px;
+  font-weight: 500;
+}
+
+.timeline-objectif {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  background: #f0f7eb;
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid #c5e0a8;
+}
+
+.timeline-current {
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #2d5a27;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+/* ===== Légende IMC ===== */
+.imc-legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0 4px;
+}

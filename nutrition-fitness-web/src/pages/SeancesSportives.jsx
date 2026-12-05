@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/api';
 
 const NIVEAU_LABELS = {
@@ -39,6 +39,8 @@ const exResume = (ex) => {
 export default function SeancesSportives() {
   const { clientId } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const readOnly = searchParams.get('view') === 'true';
 
   const [client, setClient] = useState(null);
   const [seances, setSeances] = useState([]);
@@ -58,17 +60,19 @@ export default function SeancesSportives() {
   const [success, setSuccess] = useState('');
 
   // ── Chargement initial ──────────────────────────────────────────
-  useEffect(() => { fetchAll(); }, [clientId]);
+  useEffect(() => { fetchAll(); }, [clientId, readOnly]);
 
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [clientRes, exRes] = await Promise.all([
-        api.get(`/api/pro/clients/${clientId}`),
-        api.get('/api/pro/exercices'),
-      ]);
+      // En mode lecture seule (nutritionniste), on n'a pas besoin
+      // de charger la bibliothèque d'exercices
+      const promises = [api.get(`/api/pro/clients/${clientId}`)];
+      if (!readOnly) promises.push(api.get('/api/pro/exercices'));
+
+      const [clientRes, exRes] = await Promise.all(promises);
       setClient(clientRes.data);
-      setExercices(exRes.data);
+      if (exRes) setExercices(exRes.data);
       await fetchSeances();
     } catch (err) {
       if (err.response?.status === 401) navigate('/login');
@@ -176,7 +180,12 @@ export default function SeancesSportives() {
 
       <div className="page-header">
         <h1>Séances sportives — {client?.prenom} {client?.nom}</h1>
-        <button className="btn-primary seance-new-btn" onClick={openCreate}>+ Nouvelle séance</button>
+        {!readOnly && (
+          <button className="btn-primary seance-new-btn" onClick={openCreate}>+ Nouvelle séance</button>
+        )}
+        {readOnly && (
+          <span className="readonly-badge">👁️ Lecture seule</span>
+        )}
       </div>
 
       {client && (
@@ -283,8 +292,12 @@ export default function SeancesSportives() {
                   </div>
                 </div>
                 <div className="seance-actions">
-                  <button className="btn-edit" onClick={() => openEdit(seance)}>Modifier</button>
-                  <button className="btn-delete" onClick={() => handleDelete(seance.id)}>Supprimer</button>
+                  {!readOnly && (
+                    <>
+                      <button className="btn-edit" onClick={() => openEdit(seance)}>Modifier</button>
+                      <button className="btn-delete" onClick={() => handleDelete(seance.id)}>Supprimer</button>
+                    </>
+                  )}
                 </div>
               </div>
 
