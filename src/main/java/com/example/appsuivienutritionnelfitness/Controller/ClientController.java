@@ -1,8 +1,14 @@
 package com.example.appsuivienutritionnelfitness.Controller;
 
 import com.example.appsuivienutritionnelfitness.dto.RegisterRequest;
+import com.example.appsuivienutritionnelfitness.Entity.Aliment;
 import com.example.appsuivienutritionnelfitness.Entity.Client;
+import com.example.appsuivienutritionnelfitness.Entity.PlanNutritionnel;
+import com.example.appsuivienutritionnelfitness.Entity.PlanRepas;
+import com.example.appsuivienutritionnelfitness.Entity.Plat;
+import com.example.appsuivienutritionnelfitness.Entity.PlatAliment;
 import com.example.appsuivienutritionnelfitness.Entity.Seance;
+import com.example.appsuivienutritionnelfitness.Repository.PlanNutritionnelRepository;
 import com.example.appsuivienutritionnelfitness.Repository.SeanceRepository;
 import com.example.appsuivienutritionnelfitness.Service.ClientService;
 import com.example.appsuivienutritionnelfitness.Service.HistoriqueService;
@@ -29,13 +35,16 @@ public class ClientController {
         private final ClientService clientService;
         private final HistoriqueService historiqueService;
         private final SeanceRepository seanceRepository;
+        private final PlanNutritionnelRepository planRepository;
 
         public ClientController(ClientService clientService,
                         HistoriqueService historiqueService,
-                        SeanceRepository seanceRepository) {
+                        SeanceRepository seanceRepository,
+                        PlanNutritionnelRepository planRepository) {
                 this.clientService = clientService;
                 this.historiqueService = historiqueService;
                 this.seanceRepository = seanceRepository;
+                this.planRepository = planRepository;
         }
 
         // US3/US4/US5 : récupérer les informations du profil connecté.
@@ -260,5 +269,124 @@ public class ClientController {
                                 .collect(Collectors.toList());
 
                 return ResponseEntity.ok(seances);
+        }
+
+        // ================================================================
+        // PLAN NUTRITIONNEL — CÔTÉ CLIENT (consultation mobile)
+        // ================================================================
+
+        /**
+         * GET /api/clients/plan
+         * Retourne le plan nutritionnel le plus récent attribué au client
+         * connecté, avec ses repas, plats, aliments et quantités réelles.
+         * Même mécanisme de session que GET /api/clients/seances.
+         */
+        @GetMapping("/plan")
+        @Transactional(readOnly = true)
+        public ResponseEntity<?> monPlanNutritionnel(HttpSession session) {
+
+                Integer clientId = (Integer) session.getAttribute("clientId");
+                if (clientId == null) {
+                        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                                        .body(Map.of("message", "Veuillez vous connecter."));
+                }
+
+                if (!clientService.getClientById(clientId).isPresent()) {
+                        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                        .body(Map.of("message", "Client introuvable."));
+                }
+
+                PlanNutritionnel plan = planRepository
+                                .findLatestByClientId(clientId)
+                                .orElse(null);
+
+                if (plan == null) {
+                        Map<String, Object> vide = new HashMap<>();
+                        vide.put("message", "Aucun plan nutritionnel pour ce client.");
+                        vide.put("plan", null);
+                        return ResponseEntity.ok(vide);
+                }
+
+                Map<String, Object> result = new HashMap<>();
+                result.put("id", plan.getId());
+                result.put("titre", plan.getTitre());
+                result.put("dateDebut", plan.getDateDebut());
+                result.put("dateFin", plan.getDateFin());
+                result.put("kcalCible", plan.getKcalCible());
+                result.put("proteinesCible", plan.getProteinesCible());
+                result.put("glucidesCible", plan.getGlucidesCible());
+                result.put("lipidesCible", plan.getLipidesCible());
+                result.put("notes", plan.getNotes());
+                result.put("dateCreation", plan.getDateCreation());
+
+                if (plan.getObjectif() != null) {
+                        Map<String, Object> obj = new HashMap<>();
+                        obj.put("code", plan.getObjectif().getCode());
+                        obj.put("nomFr", plan.getObjectif().getNomFr());
+                        result.put("objectif", obj);
+                }
+
+                if (plan.getNutritionniste() != null) {
+                        Map<String, Object> pro = new HashMap<>();
+                        pro.put("id", plan.getNutritionniste().getId());
+                        pro.put("nom", plan.getNutritionniste().getNom());
+                        pro.put("prenom", plan.getNutritionniste().getPrenom());
+                        result.put("nutritionniste", pro);
+                }
+
+                List<Map<String, Object>> repas = plan.getRepas().stream()
+                                .map(this::repasToMap)
+                                .collect(Collectors.toList());
+                result.put("repas", repas);
+
+                return ResponseEntity.ok(result);
+        }
+
+        /** Mappe un PlanRepas vers le contrat mobile (aliments inclus). */
+        private Map<String, Object> repasToMap(PlanRepas r) {
+                Map<String, Object> m = new HashMap<>();
+                m.put("id", r.getId());
+                m.put("jour", r.getJour());
+                m.put("typeRepas", r.getTypeRepas().name());
+                m.put("nbPortions", r.getNbPortions());
+
+                Plat p = r.getPlat();
+                m.put("platId", p.getId());
+                m.put("platNom", p.getNomFr());
+                m.put("platDescription", p.getDescription());
+                m.put("platInstructions", p.getInstructions());
+                m.put("kcal", p.getKcalPortion());
+                m.put("proteines", p.getProteinesPortion());
+                m.put("glucides", p.getGlucidesPortion());
+                m.put("lipides", p.getLipidesPortion());
+                m.put("fibres", p.getFibresPortion());
+
+                List<Map<String, Object>> aliments = p.getIngredients().stream()
+                                .map(this::alimentToMap)
+                                .collect(Collectors.toList());
+                m.put("aliments", aliments);
+                return m;
+        }
+
+        /** Mappe un PlatAliment : quantité pour 1 portion + apports calculés. */
+        private Map<String, Object> alimentToMap(PlatAliment pa) {
+                Aliment a = pa.getAliment();
+                BigDecimal q = pa.getQuantiteG();
+                BigDecimal facteur = q.divide(BigDecimal.valueOf(100), 6,
+                                java.math.RoundingMode.HALF_UP);
+
+                Map<String, Object> ing = new HashMap<>();
+                ing.put("alimentId", a.getId());
+                ing.put("nom", a.getNomFr());
+                ing.put("quantiteG", q);
+                ing.put("kcal", a.getKcal100g().multiply(facteur)
+                                .setScale(2, java.math.RoundingMode.HALF_UP));
+                ing.put("proteines", a.getProteines100g().multiply(facteur)
+                                .setScale(2, java.math.RoundingMode.HALF_UP));
+                ing.put("glucides", a.getGlucides100g().multiply(facteur)
+                                .setScale(2, java.math.RoundingMode.HALF_UP));
+                ing.put("lipides", a.getLipides100g().multiply(facteur)
+                                .setScale(2, java.math.RoundingMode.HALF_UP));
+                return ing;
         }
 }

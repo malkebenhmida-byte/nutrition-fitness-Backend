@@ -4,6 +4,8 @@ import com.example.appsuivienutritionnelfitness.Entity.*;
 import com.example.appsuivienutritionnelfitness.Repository.*;
 
 import jakarta.servlet.http.HttpSession;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +24,8 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/pro")
 public class NutritionController {
+
+    private static final Logger log = LoggerFactory.getLogger(NutritionController.class);
 
     private final PlatRepository platRepository;
     private final PlanNutritionnelRepository planRepository;
@@ -159,8 +163,12 @@ public class NutritionController {
         }
 
         PlanNutritionnel plan = planRepository
-                .findFirstByClientIdOrderByDateCreationDesc(clientId)
+                .findLatestByClientId(clientId)
                 .orElse(null);
+
+        log.info("getPlan: clientId={}, planTrouve={}", clientId,
+                plan != null ? "planId=" + plan.getId() +
+                        " clientId=" + plan.getClient().getId() : "null");
 
         if (plan == null) {
             return ResponseEntity.ok(Map.of(
@@ -252,7 +260,7 @@ public class NutritionController {
         }
 
         // Supprimer le plan existant (remplacement)
-        planRepository.findByClientIdOrderByDateCreationDesc(clientId)
+        planRepository.findAllByClientId(clientId)
                 .forEach(planRepository::delete);
 
         // Récupérer ou créer l'Objectif entity qui correspond au client

@@ -18,10 +18,15 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +34,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Contrôleur pour l'espace professionnel (nutritionniste / coach).
@@ -48,6 +56,12 @@ public class ProController {
 
     @Value("${app.url:http://localhost:8081}")
     private String appUrl;
+
+    @Value("${app.google.web-client-id:}")
+    private String googleWebClientId;
+
+    @Value("${app.google.client-id:}")
+    private String googleClientId;
 
     public ProController(ProfessionnelRepository proRepository,
             ClientRepository clientRepository,
@@ -251,6 +265,112 @@ public class ProController {
     public ResponseEntity<?> logout(HttpSession session) {
         session.invalidate();
         return ResponseEntity.ok(Map.of("message", "Déconnexion réussie."));
+    }
+
+    // ----------------------------------------------------------------
+    // CONNEXION GOOGLE — professionnels (connexion uniquement)
+    // ----------------------------------------------------------------
+
+    @PostMapping("/google")
+    public ResponseEntity<?> googleLogin(@RequestBody Map<String, String> request,
+            HttpSession session) {
+
+        String idToken = request.get("idToken");
+        if (idToken == null || idToken.isBlank()) {
+            return erreur(HttpStatus.BAD_REQUEST, "Le jeton Google est obligatoire.");
+        }
+
+        log.info("[Google Pro] Token reçu, longueur={}", idToken.length());
+
+        Map<String, String> googleInfo = verifierGoogleToken(idToken);
+        if (googleInfo == null) {
+            log.warn("[Google Pro] Token invalide ou expiré");
+            return erreur(HttpStatus.UNAUTHORIZED, "Jeton Google invalide ou expiré.");
+        }
+
+        String email = googleInfo.get("email");
+        log.info("[Google Pro] Email extrait du token : {}", email);
+
+        if (email == null) {
+            return erreur(HttpStatus.UNAUTHORIZED,
+                    "Impossible de récupérer l'email depuis Google.");
+        }
+        email = email.trim().toLowerCase();
+
+        Professionnel pro = proRepository.findByEmail(email).orElse(null);
+        if (pro == null) {
+            log.warn("[Google Pro] Aucun pro trouvé pour email={}", email);
+            return erreur(HttpStatus.NOT_FOUND,
+                    "Aucun compte professionnel trouvé pour cet email Google. "
+                    + "Veuillez vous inscrire d'abord.");
+        }
+
+        log.info("[Google Pro] Pro trouvé : {} {} actif={}", pro.getPrenom(), pro.getNom(), pro.getActif());
+
+        if (!pro.getActif()) {
+            Map<String, Object> body = new HashMap<>();
+            body.put("message",
+                    "Votre compte est en attente de validation par un administrateur.");
+            body.put("actif", false);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        }
+
+        session.setAttribute("proId", pro.getId());
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("message", "Connexion réussie.");
+        body.put("id", pro.getId());
+        body.put("nom", pro.getNom());
+        body.put("prenom", pro.getPrenom());
+        body.put("email", pro.getEmail());
+        body.put("type", pro.getType());
+        body.put("sexe", pro.getSexe());
+        body.put("actif", true);
+        return ResponseEntity.ok(body);
+    }
+
+    private Map<String, String> verifierGoogleToken(String idToken) {
+        try {
+            HttpClient httpClient = HttpClient.newHttpClient();
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create("https://oauth2.googleapis.com/tokeninfo?id_token=" + idToken))
+                    .timeout(Duration.ofSeconds(10))
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(
+                    httpRequest, HttpResponse.BodyHandlers.ofString());
+
+            log.info("[Google Pro] tokeninfo status={} body={}", response.statusCode(), response.body());
+
+            if (response.statusCode() != 200) return null;
+
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, String> info = mapper.readValue(
+                    response.body(), new TypeReference<Map<String, String>>() {});
+
+            String aud = info.get("aud");
+            log.info("[Google Pro] aud={} | webClientId={} | androidClientId={}",
+                    aud, googleWebClientId, googleClientId);
+
+            boolean audValide = (googleWebClientId.isBlank() && googleClientId.isBlank())
+                    || (!googleWebClientId.isBlank() && googleWebClientId.equals(aud))
+                    || (!googleClientId.isBlank() && googleClientId.equals(aud));
+            if (!audValide) {
+                log.warn("[Google Pro] Audience invalide : aud={}", aud);
+                return null;
+            }
+
+            if (!"true".equals(info.get("email_verified"))) {
+                log.warn("[Google Pro] Email non vérifié");
+                return null;
+            }
+
+            return info;
+        } catch (Exception e) {
+            log.error("[Google Pro] Erreur vérification token : {}", e.getMessage());
+            return null;
+        }
     }
 
     // ----------------------------------------------------------------

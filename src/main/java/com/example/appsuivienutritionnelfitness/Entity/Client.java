@@ -68,6 +68,10 @@ public class Client {
     @Column(name = "google_id", length = 255, unique = true)
     private String googleId;
 
+    // Token Firebase Cloud Messaging pour les notifications push (app Android)
+    @Column(name = "fcm_token", length = 512)
+    private String fcmToken;
+
     // --- Champs pour la réinitialisation du mot de passe ---
 
     @Column(name = "reset_token", length = 255)
@@ -265,5 +269,13 @@ public class Client {
 
     public void setNouvelEmail(String nouvelEmail) {
         this.nouvelEmail = nouvelEmail;
+    }
+
+    public String getFcmToken() {
+        return fcmToken;
+    }
+
+    public void setFcmToken(String fcmToken) {
+        this.fcmToken = fcmToken;
     }
 }

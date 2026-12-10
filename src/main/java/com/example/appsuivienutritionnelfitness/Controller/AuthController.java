@@ -46,6 +46,9 @@ public class AuthController {
         @Value("${app.google.client-id:}")
         private String googleClientId;
 
+        @Value("${app.google.web-client-id:}")
+        private String googleWebClientId;
+
         public AuthController(ClientRepository clientRepository,
                         ClientService clientService,
                         EmailService emailService,
@@ -399,9 +402,13 @@ public class AuthController {
                                         new TypeReference<Map<String, String>>() {
                                         });
 
-                        // Vérifier que l'audience correspond au client ID de l'app
-                        if (!googleClientId.isBlank()
-                                        && !googleClientId.equals(info.get("aud"))) {
+                        // Vérifier que l'audience correspond à l'un des client IDs autorisés
+                        // (Android client ID ou Web client ID)
+                        String aud = info.get("aud");
+                        boolean audValide = (googleClientId.isBlank() && googleWebClientId.isBlank())
+                                        || googleClientId.equals(aud)
+                                        || (!googleWebClientId.isBlank() && googleWebClientId.equals(aud));
+                        if (!audValide) {
                                 return null;
                         }
 
@@ -834,6 +841,45 @@ public class AuthController {
 
                 return ResponseEntity.ok(Map.of(
                                 "message", "Votre compte a été supprimé avec succès."));
+        }
+
+        // ----------------------------------------------------------------
+        // ENREGISTREMENT TOKEN FCM (notifications push Android)
+        // ----------------------------------------------------------------
+
+        /**
+         * POST /api/auth/fcm-token
+         * Enregistre ou met à jour le token FCM de l'appareil Android du client.
+         * À appeler depuis l'app Android après chaque connexion et à chaque
+         * renouvellement du token par Firebase.
+         *
+         * Body : { "fcmToken": "xxx" }
+         */
+        @PostMapping("/fcm-token")
+        public ResponseEntity<?> enregistrerFcmToken(
+                        @RequestBody Map<String, String> body,
+                        HttpSession session) {
+
+                Integer clientId = (Integer) session.getAttribute("clientId");
+                if (clientId == null) {
+                        return erreur(HttpStatus.UNAUTHORIZED, "Veuillez vous connecter.");
+                }
+
+                String fcmToken = body.get("fcmToken");
+                if (fcmToken == null || fcmToken.isBlank()) {
+                        return erreur(HttpStatus.BAD_REQUEST, "Le token FCM est obligatoire.");
+                }
+
+                Client client = clientRepository.findById(clientId).orElse(null);
+                if (client == null) {
+                        return erreur(HttpStatus.NOT_FOUND, "Client introuvable.");
+                }
+
+                client.setFcmToken(fcmToken.trim());
+                clientRepository.save(client);
+
+                log.info("[FCM] Token enregistré pour clientId={}", clientId);
+                return ResponseEntity.ok(Map.of("message", "Token FCM enregistré."));
         }
 
         // ----------------------------------------------------------------
