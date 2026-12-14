@@ -186,7 +186,7 @@ Entité JPA mappée sur la table `client` de la base de données MySQL. Contient
 
 **Énumérations internes :**
 - `Sexe` : HOMME, FEMME
-- `Objectif` : perdre_poids, gagne_poids, maintenir_masse
+- `Objectif` : perdre_poids, gagne_poids, maintenir_masse, ameliorer_condition
 
 ---
 
