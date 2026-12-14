@@ -4,6 +4,7 @@ import com.example.appsuivienutritionnelfitness.Entity.HistoriqueObjectif;
 import com.example.appsuivienutritionnelfitness.Entity.Client;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface HistoriqueObjectifRepository
@@ -17,6 +18,10 @@ public interface HistoriqueObjectifRepository
 
     /** Nombre de fois qu'un client a changé d'objectif. */
     long countByClientId(Integer clientId);
+
+    /** Changements d'objectif d'un client sur une période, ordre chronologique. */
+    List<HistoriqueObjectif> findByClientIdAndDateChangementBetweenOrderByDateChangementAsc(
+            Integer clientId, LocalDateTime debut, LocalDateTime fin);
 
     /** Tous les clients ayant actuellement un objectif précis. */
     List<HistoriqueObjectif> findByObjectif(Client.Objectif objectif);

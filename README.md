@@ -980,3 +980,41 @@ val request = GoogleLoginRequest(idToken = idToken)
 | Vérification email à l'inscription | POST /api/auth/verify-email + GET /api/auth/verify-email | ✅ Implémenté |
 | Confirmation changement d'email | POST /api/auth/change-email + POST /api/auth/verify-new-email | ✅ Implémenté |
 | Suppression sécurisée du compte | DELETE /api/auth/account | ✅ Implémenté |
+
+---
+
+## Suivi sportif utilisateur et statistiques — espace client (US19 / US20 / US22 / US37 / US38)
+
+### Table `activite` (nouvelle — créée par Hibernate)
+
+Journal des activités saisies par le client lui-même (distinct de `seance`, programme créé par un professionnel) :
+
+| Champ | Colonne | Type | Rôle |
+|---|---|---|---|
+| `client` | `client_id` | FK → client | Auteur de l'activité |
+| `exercice` | `exercice_id` | FK → exercice (nullable) | Exercice de la bibliothèque si référencé |
+| `nom` | `nom` | VARCHAR(100) | Libellé (nom de l'exercice ou saisie libre) |
+| `dateActivite` | `date_activite` | DATETIME | Date de réalisation |
+| `dureeMinutes` | `duree_minutes` | INT (> 0) | Durée en minutes |
+| `intensite` | `intensite` | FAIBLE / MODEREE / ELEVEE | Intensité déclarée |
+| `calories` | `calories` | DECIMAL(7,2) | Calories dépensées estimées |
+
+**Estimation calorique** (formule ACSM) : `kcal/min = MET x 3,5 x poids(kg) / 200`, avec MET = 3 (FAIBLE), 5 (MODEREE), 8 (ELEVEE). Le calcul utilise le poids courant du profil client et est **recalculé à chaque création/modification**.
+
+### Endpoints (session client requise — `clientId`)
+
+| Action | Méthode | URL | Corps / paramètres |
+|---|---|---|---|
+| Catalogue d'exercices filtrable (US19) | GET | `/api/clients/exercices` | `?search=squat&niveau=debutant` ; chaque fiche inclut `kcalReference30min` (30 min à 70 kg) |
+| Enregistrer une activité (US20) | POST | `/api/clients/activites` | `{ "nom"?, "exerciceId"?, "date"? ("AAAA-MM-JJ"), "dureeMinutes", "intensite": "FAIBLE|MODEREE|ELEVEE" }` → 201 avec calories estimées |
+| Modifier une activité (US20) | PUT | `/api/clients/activites/{id}` | Champs optionnels ; les champs absents sont conservés ; calories recalculées |
+| Supprimer une activité (US20) | DELETE | `/api/clients/activites/{id}` | — |
+| Historique sportif (US22) | GET | `/api/clients/activites` | `?debut=AAAA-MM-JJ&fin=AAAA-MM-JJ` ; tri du plus récent au plus ancien ; totaux minutes/calories |
+| Saisir une mesure de poids datée | POST | `/api/clients/poids` | `{ "poids": 72.5, "date"?, "note"? }` → alimente la courbe et met à jour le profil |
+| Courbe de poids (US37) | GET | `/api/clients/statistiques/poids` | `?jours=30` → `[{ date, poids }]` chronologique |
+| Barres calories/jour (US37) | GET | `/api/clients/statistiques/calories` | `?jours=30` → `[{ date, calories }]` (dépenses sportives ; les calories consommées suivront le journal alimentaire US8) |
+| Statistiques complètes (US37) | GET | `/api/clients/statistiques` | `?jours=30` → objectif, poids actuel, courbe, barres, totaux sportifs |
+| Historique des progrès (US38) | GET | `/api/clients/historique` | `?debut&fin` → poids + objectifs + activités consolidés sur la période |
+| Comparaison de deux périodes (US38) | GET | `/api/clients/progres/comparaison` | `?p1debut&p1fin&p2debut&p2fin` → poids début/fin/variation, activités, minutes, calories, changements d'objectif par période |
+
+Codes d'erreur : `400` (durée ≤ 0, intensité invalide, dates invalides ou futures, poids hors 20–350), `401` (non connecté), `404` (activité/exercice/client introuvable — une activité n'est modifiable/supprimable que par son propriétaire).
