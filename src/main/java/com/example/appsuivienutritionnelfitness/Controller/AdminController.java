@@ -1,6 +1,8 @@
 package com.example.appsuivienutritionnelfitness.Controller;
 
+import com.example.appsuivienutritionnelfitness.Entity.Client;
 import com.example.appsuivienutritionnelfitness.Entity.Professionnel;
+import com.example.appsuivienutritionnelfitness.Repository.ClientRepository;
 import com.example.appsuivienutritionnelfitness.Repository.ProfessionnelRepository;
 
 import jakarta.servlet.http.HttpSession;
@@ -27,13 +29,16 @@ import java.util.stream.Collectors;
 public class AdminController {
 
     // Identifiants admin codés en dur (pas de table admin nécessaire)
-    private static final String ADMIN_EMAIL    = "admin@nutrifit.com";
+    private static final String ADMIN_EMAIL = "admin@nutrifit.com";
     private static final String ADMIN_PASSWORD = "Admin2024!";
 
     private final ProfessionnelRepository proRepository;
+    private final ClientRepository clientRepository;
 
-    public AdminController(ProfessionnelRepository proRepository) {
+    public AdminController(ProfessionnelRepository proRepository,
+            ClientRepository clientRepository) {
         this.proRepository = proRepository;
+        this.clientRepository = clientRepository;
     }
 
     private ResponseEntity<Map<String, String>> erreur(HttpStatus s, String msg) {
@@ -41,12 +46,12 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  CONNEXION ADMIN
+    // CONNEXION ADMIN
     // ----------------------------------------------------------------
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> req,
-                                   HttpSession session) {
+            HttpSession session) {
         String email = req.get("email");
         String password = req.get("password");
 
@@ -65,7 +70,7 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  LISTE DES PROFESSIONNELS EN ATTENTE
+    // LISTE DES PROFESSIONNELS EN ATTENTE
     // ----------------------------------------------------------------
 
     @GetMapping("/professionnels/pending")
@@ -83,7 +88,7 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  LISTE DE TOUS LES PROFESSIONNELS
+    // LISTE DE TOUS LES PROFESSIONNELS
     // ----------------------------------------------------------------
 
     @GetMapping("/professionnels")
@@ -100,12 +105,44 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  ACTIVER UN PROFESSIONNEL
+    // LISTE DES CLIENTS (tableau de bord admin)
+    // ----------------------------------------------------------------
+
+    @GetMapping("/clients")
+    public ResponseEntity<?> getClients(HttpSession session) {
+        if (session.getAttribute("admin") == null) {
+            return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
+        }
+
+        List<Map<String, Object>> list = clientRepository.findAll().stream()
+                .map(c -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("id", c.getId());
+                    map.put("nom", c.getNom());
+                    map.put("prenom", c.getPrenom());
+                    map.put("email", c.getEmail());
+                    map.put("numTel", c.getNumTel());
+                    map.put("age", c.getAge());
+                    map.put("poids", c.getPoids());
+                    map.put("taille", c.getTaille());
+                    map.put("sexe", c.getSexe() == null ? null : c.getSexe().name());
+                    map.put("objectif", c.getObjectif() == null ? null : c.getObjectif().name());
+                    map.put("archive", c.getArchive());
+                    map.put("dateCreation", c.getDateCreation());
+                    return map;
+                })
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(list);
+    }
+
+    // ----------------------------------------------------------------
+    // ACTIVER UN PROFESSIONNEL
     // ----------------------------------------------------------------
 
     @PostMapping("/professionnels/{id}/activer")
     public ResponseEntity<?> activer(@PathVariable Integer id,
-                                     HttpSession session) {
+            HttpSession session) {
         if (session.getAttribute("admin") == null) {
             return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
         }
@@ -119,17 +156,16 @@ public class AdminController {
         proRepository.save(pro);
 
         return ResponseEntity.ok(Map.of(
-                "message", pro.getPrenom() + " " + pro.getNom() + " a été activé avec succès."
-        ));
+                "message", pro.getPrenom() + " " + pro.getNom() + " a été activé avec succès."));
     }
 
     // ----------------------------------------------------------------
-    //  TÉLÉCHARGER / VISUALISER LE CV D'UN PROFESSIONNEL
+    // TÉLÉCHARGER / VISUALISER LE CV D'UN PROFESSIONNEL
     // ----------------------------------------------------------------
 
     @GetMapping("/professionnels/{id}/cv")
     public ResponseEntity<?> getCv(@PathVariable Integer id,
-                                   HttpSession session) {
+            HttpSession session) {
         if (session.getAttribute("admin") == null) {
             return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
         }
@@ -174,12 +210,12 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  REJETER / SUPPRIMER UN PROFESSIONNEL
+    // REJETER / SUPPRIMER UN PROFESSIONNEL
     // ----------------------------------------------------------------
 
     @DeleteMapping("/professionnels/{id}")
     public ResponseEntity<?> rejeter(@PathVariable Integer id,
-                                     HttpSession session) {
+            HttpSession session) {
         if (session.getAttribute("admin") == null) {
             return erreur(HttpStatus.UNAUTHORIZED, "Accès réservé à l'administrateur.");
         }
@@ -194,7 +230,7 @@ public class AdminController {
     }
 
     // ----------------------------------------------------------------
-    //  HELPER
+    // HELPER
     // ----------------------------------------------------------------
 
     private Map<String, Object> toMap(Professionnel p) {
