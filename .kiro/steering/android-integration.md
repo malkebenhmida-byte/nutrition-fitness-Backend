@@ -392,3 +392,40 @@ val token = intent.data?.getQueryParameter("token")
 // Appeler GET /api/auth/reset-password?token=xxx pour vérifier,
 // puis POST /api/auth/reset-password avec le nouveau mot de passe
 ```
+
+---
+
+## Extensions récentes à implémenter côté Android
+
+### GET /api/clients/plan — Consultation du plan nutritionnel du client
+
+Session requise (`clientId` en session HTTP). Retourne le plan le plus récent attribué par le nutritionniste (`findLatestByClientId`), avec pour chaque repas les macros par portion, la description/instructions du plat et la liste des aliments (`quantiteG` pour 1 portion ; multiplier par `nbPortions` à l'affichage).
+
+- Réponse nominale : `{ id, titre, dateDebut, dateFin, kcalCible, proteinesCible, glucidesCible, lipidesCible, notes, dateCreation, objectif: { code, nomFr }, nutritionniste: { id, nom, prenom }, repas: [ { id, jour (1..7), typeRepas (PETIT_DEJEUNER|DEJEUNER|DINER|COLLATION), nbPortions, platId, platNom, platDescription, platInstructions, kcal, proteines, glucides, lipides, fibres, aliments: [ { alimentId, nom, quantiteG, kcal, proteines, glucides, lipides } ] } ] }`
+- Sans plan : `{ "message": "Aucun plan nutritionnel pour ce client.", "plan": null }` → afficher un état vide.
+- Codes : `401` non connecté, `404` client introuvable.
+
+### POST /api/client/analyze-food — Analyse IA d'une photo de repas
+
+Multipart `image` (JPEG/PNG/WEBP, ≤ 5 Mo), session client requise. Le backend valide puis relaie l'image au webhook n8n (`app.n8n.analyze-food-url`, champ binaire `image`) et renvoie sa réponse JSON telle quelle.
+
+- Codes : `401` non connecté, `400` image absente/illisible, `413` trop volumineuse, `415` format non supporté, `502` webhook/IA indisponible.
+- Réponse du workflow n8n :
+```json
+{
+  "success": true,
+  "is_food": true,
+  "meal_name": "",
+  "description": "",
+  "estimated": true,
+  "confidence": 0.0,
+  "total_weight_g": 0,
+  "total_nutrition": { "calories": 0, "protein_g": 0, "carbs_g": 0, "fat_g": 0, "fiber_g": 0, "sugar_g": 0, "saturated_fat_g": 0, "sodium_mg": 0, "cholesterol_mg": 0 },
+  "foods": [ { "name": "", "estimated_weight_g": 0, "calories": 0, "protein_g": 0, "carbs_g": 0, "fat_g": 0, "fiber_g": 0, "sugar_g": 0, "saturated_fat_g": 0, "sodium_mg": 0, "cholesterol_mg": 0, "cooking_method": "" } ],
+  "possible_allergens": [],
+  "uncertainties": [],
+  "error": null
+}
+```
+- Si `is_food == false` ou `foods` vide → afficher « Aucun aliment détecté » et proposer une autre image.
+- Côté Android : compresser la photo (côté max ~1600 px, JPEG) avant envoi pour rester sous 5 Mo.
